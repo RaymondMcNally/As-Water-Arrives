@@ -168,3 +168,20 @@ button, select, input { font: inherit; color: inherit }
 @keyframes k-pulse { 50% { opacity: .45 } }
 .k-story.fade .k-story-card { animation: k-in .7s ease-out }
 @keyframes k-in { from { opacity: 0; transform: translateY(12px) } }
+
+/* planning applications the water reaches (01) and building-and-the-water answers (02) */
+.k-plan { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 8px }
+.k-plhead { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.k-plhead .k-btn[aria-pressed="true"] { border-color: #ff5fd2; color: #ffb3ec }
+.k-plbars { display: grid; gap: 6px }
+.k-plbar { display: grid; grid-template-columns: 130px minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: 14px; color: var(--dim) }
+.k-plbar .t { height: 16px; border-radius: 3px; background: var(--line); overflow: hidden }
+.k-plbar .t i { display: block; height: 100%; background: #8a4a7c }
+.k-plbar b { font: 500 14px var(--f-mono); text-align: right; color: var(--ink) }
+.k-plbar.me { color: var(--ink) } .k-plbar.me .t i { background: #ff5fd2 }
+.k-plchart { display: flex; align-items: flex-end; gap: 6px; height: 110px; margin: 4px 0 }
+.k-plchart .c { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100% }
+.k-plchart .c i { display: block; width: 100%; min-height: 2px; background: #8a4a7c; border-radius: 3px 3px 0 0 }
+.k-plchart .c.me i { background: #ff5fd2 }
+.k-plchart .c b { font: 500 12px var(--f-mono); color: var(--ink) }
+.k-plchart .c span { font: 400 11.5px var(--f-mono); color: var(--dim); text-align: center; line-height: 1.2 }

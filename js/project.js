@@ -89,6 +89,7 @@
   const UT = await AW.utilities();
   const CYC = await AW.cycling();
   const PLN = await AW.planning();
+  const PWD = await AW.planWater();                                  // planning applications the kiosk lights (Water arrives, Ask the town)
   const NAT = await AW.nature();
   const SHO = await AW.shoreline();
   const REG = await AW.registers();
@@ -211,6 +212,11 @@
       if (L.mon) { tx.fillStyle = '#62d39a'; MON.forEach(g => { const [x, y] = P(...g.coordinates); tx.beginPath(); tx.arc(x, y, 12 * k, 0, 7); tx.fill(); }); }
       if (L.grid || S.cal) { tx.strokeStyle = S.cal ? '#ff9a00' : '#f0a54a'; tx.lineWidth = 3; MJ.tiles.forEach(t => { const [x, y] = P(t.x0, t.y0 + 575); tx.strokeRect(x, y, 575 * k, 575 * k); }); }
     }
+    if (!S.test && ks && ks.plan && ks.plan.length && PWD) ks.plan.forEach(i => {   // planning sites lit by the kiosk, on top of everything
+      const a = PWD.apps[i]; if (!a) return;
+      if (a.rings) { const g = { type: 'Polygon', coordinates: a.rings }; fill(g, AW.PLW_LIT, .55); tx.strokeStyle = AW.PLW_LIT; tx.lineWidth = 6 * k; tx.beginPath(); path(g); tx.stroke(); }
+      else { const [px, py] = P(...a.p); tx.fillStyle = AW.PLW_LIT; tx.beginPath(); tx.arc(px, py, 12 * k, 0, 7); tx.fill(); }
+    });
     // outside the model: black
     const [cx, cy] = P(CX, CY);
     tx.globalCompositeOperation = 'destination-in'; tx.beginPath(); tx.arc(cx, cy, R * k, 0, 7); tx.fill(); tx.globalCompositeOperation = 'source-over';

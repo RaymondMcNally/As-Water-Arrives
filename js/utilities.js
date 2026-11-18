@@ -24,6 +24,17 @@
     J.shown = (y, only) => J.apps.filter(a => a.dec === 'granted' && (only ? Math.max(a.y, J.first) === y : a.y <= y));
     return J;
   };
+  // planning applications with the water each site meets (data/planning_water.json, tools/make_planning_water.py): every decision since 2017
+  AW.PLW = { homes: ['#ff6b6b', 'New homes'], ext: ['#f9c74f', 'Extensions and alterations'], com: ['#2ec4b6', 'Shops, offices and business'], civ: ['#7aa7ff', 'Schools, health and community'],
+             nrg: ['#c3f24c', 'Energy and utilities'], works: ['#b9a68f', 'Works, not buildings'], other: ['#9aa5b1', 'Farms and other'] };
+  AW.PLW_LIT = '#ff5fd2';                                            // planning sites lit on the map and the model
+  // the key of a flood shape, as the tool writes it: src|level|rp|fut
+  AW.floodKey = s => [s.src, s.level, s.src === 'coast' ? s.rp : '', s.src === 'opw' ? (s.fut || 'now') : ''].join('|');
+  AW.planWater = async function () {
+    const J = await AW.getJSON('data/planning_water.json').catch(() => null); if (!J) return null;
+    J.reached = s => J.reach[AW.floodKey(s)] || [];
+    return J;
+  };
   // new homes sold (data/newhomes.json): Property Price Register new-dwelling sales in the circle, counted by place; no addresses or prices
   AW.NEWHOMES = [[2010, 2014, '#94d2bd', '2010–2014'], [2015, 2019, '#e9d8a6', '2015–2019'], [2020, 2023, '#ee9b00', '2020–2023'], [2024, 2099, '#ff4d6d', '2024 on']];
   AW.newHomeCol = y => (AW.NEWHOMES.find(b => y >= b[0] && y <= b[1]) || AW.NEWHOMES[0])[2];

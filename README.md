@@ -48,6 +48,9 @@ The **Traffic** layer is **live TomTom flow** (style `relative`, zoom 15, refres
 ## Planning permissions
 `tools/make_planning.py` takes the national planning applications service (site outlines and points) for the model's area, as saved from the browser, and writes `data/planning.json`: year decided, decision, a type and number of homes read from the description, and whether each site is in today's OPW 1-in-100-year flood zones or the +1 m sea zone. Names and addresses are not kept. The kiosk's **Planning permissions** layer has a year slider and a play button.
 
+## Planning applications and the water
+`tools/make_planning_water.py` takes the classified Sligo planning applications (`Sligo_Planning_Applications_classified.gpkg`: every application 2017–2026, each sorted by type from its description, with its decision after appeal, retention, protected structure and solar flags) and writes `data/planning_water.json`: the sites in the circle, applicants' names removed, and for every flood shape the kiosk can show (sea, Lough Gill, OPW river today and future, OPW sea today and future) the sites it meets. **Water arrives** counts them for the water on screen and its other scenarios and lights them in magenta; **Ask the town › Building and the water** answers five questions from the same file. The projector draws the lit sites on top of everything.
+
 ## Cycle routes
 `tools/make_cycle.py` turns an Overpass Turbo export of OpenStreetMap cycling ways (the query is in the script's notes) into `data/cycle.json`: cycle tracks, shared paths, painted lanes and shared lanes, plus bike parking, and gives each building `dc`, the distance to the nearest track, path or lane. Rerun it with a fresh export to update.
 

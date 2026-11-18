@@ -39,7 +39,7 @@
   ];
   const DEF = () => ({ tab: 'water', src: 'sea', level: 3.0, flood: true, preset: -1, query: null, layers: Object.fromEntries(LAYERS.map(l => [l.id, l.on])), areaKey: 'pct_ber_e_to_g', busFast: false, rp: 100, fut: 'now', planY: 2026, planOnly: false, solo: true });
   let K = DEF(), touched = false, lastTouch = Date.now();
-  let litB = new Set(), litA = new Set(), ready = false, lastL = [], lastQ = null, lastLayer = null;
+  let litB = new Set(), litA = new Set(), litP = [], planWaterOn = true, lastPQ = null, ready = false, lastL = [], lastQ = null, lastLayer = null;
   const screens = new Set();                                // story screens open (screen.html on the large monitor)
   const P = bus(m => { if (ready) onMsg(m); });
   const outs = new Set();                                   // projector windows open (0 = projector 1, 1 = projector 2)
@@ -49,6 +49,7 @@
   const UT = await AW.utilities();
   Object.values(UT).forEach(u => LAYERS.push({ id: u.id, n: u.name, s: u.sub, col: u.col, on: false }));
   const PL = await AW.planning(); if (PL) LAYERS.push({ id: 'planning', n: 'Planning permissions', s: 'Granted since 2017, year by year', col: AW.PLAN.homes[0], on: false });
+  const PWD = await AW.planWater();                                  // every planning application since 2017, with the water each site meets
   const NW = await AW.newhomes(); if (NW) LAYERS.push({ id: 'newhomes', n: 'New homes sold', s: 'Property Price Register, 2010 to today', col: AW.NEWHOMES[3][2], on: false });
   const RG = await AW.registers(); if (RG) LAYERS.push({ id: 'land', n: 'Vacant and zoned land', s: 'Council registers: vacant sites, land for housing', col: AW.VACANT[0], on: false });
   const SH = await AW.shoreline(); if (SH) LAYERS.push({ id: 'shore', n: 'Shoreline of the docks', s: 'Land won from the sea, 1837 to today', col: AW.SHORE.after_1910[0], on: false });
@@ -179,6 +180,18 @@
     map.addLayer({ id: 'plan-line', type: 'line', source: 'plan', filter: ['==', 'g', -1], layout: { visibility: 'none' }, paint: { 'line-color': ['get', 'col'], 'line-width': 1.5 } });
     map.addLayer({ id: 'plan-pt', type: 'circle', source: 'plan', filter: ['==', 'g', -1], layout: { visibility: 'none' }, paint: { 'circle-radius': 5, 'circle-color': ['get', 'col'], 'circle-stroke-color': '#050d10', 'circle-stroke-width': 1 } });
   }
+  if (PWD) {                                                         // planning applications lit by Water arrives and Ask the town (magenta, over everything)
+    const feats = PWD.apps.map((a, i) => ({ type: 'Feature', id: i, properties: { i },
+      geometry: a.rings ? { type: 'Polygon', coordinates: a.rings.map(r => r.map(([e, n]) => fromITM(e, n))) } : { type: 'Point', coordinates: fromITM(...a.p) } }));
+    map.addSource('pw', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
+    map.addLayer({ id: 'pw-fill', type: 'fill', source: 'pw', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'fill-color': AW.PLW_LIT, 'fill-opacity': .45 } });
+    map.addLayer({ id: 'pw-line', type: 'line', source: 'pw', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'line-color': AW.PLW_LIT, 'line-width': 2.5 } });
+  }
+  function setPlanLit(ids) {
+    litP = PWD ? ids : []; if (!PWD) return;
+    const f = ['in', ['get', 'i'], ['literal', litP]];
+    map.setFilter('pw-fill', f); map.setFilter('pw-line', f);
+  }
   function planShow() {
     if (!PL) return; const on = K.layers.planning, y = K.planY;
     ['plan-fill', 'plan-line', 'plan-pt'].forEach(id => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
@@ -272,7 +285,7 @@
   // ---------------------------------------------------------------- what's lit: buildings, areas, flood
   function setLit(tgt, ids) {
     map.removeFeatureState({ source: 'a' });
-    litB = new Set(tgt === 'b' ? ids : []); litA = new Set(tgt === 'a' ? ids : []);
+    litB = new Set(tgt === 'b' ? ids : []); litA = new Set(tgt === 'a' ? ids : []); setPlanLit([]);
     litA.forEach(i => map.setFeatureState({ source: 'a', id: i }, { sel: true }));
     const arr = [...litB];
     map.setPaintProperty('b', 'fill-extrusion-color', arr.length ? ['case', ['in', ['id'], ['literal', arr]], C.match, '#24363c'] : '#2a4249');
@@ -303,6 +316,7 @@
     if (K.layers.opw) [10, 5, 1].forEach(a => L.push([C.opwBands[a], 'OPW flood map, ' + OPWNAME[a]]));
     if (litB.size) L.push([C.match, K.flood && !K.query ? (K.src === 'opw' || K.src === 'coast' ? 'Buildings in the flood zone' : 'Buildings the water reaches') : 'Answer to your question']);
     if (litA.size) L.push([C.match, 'Census areas that match']);
+    if (litP.length) L.push([AW.PLW_LIT, K.query && K.query.tgt === 'p' ? `${K.query.label} (${fmtN(litP.length)})` : `Planning applications since ${PWD.first} that this water reaches (${fmtN(litP.length)})`]);
     if (K.layers.areas) areaColours(D.A, K.areaKey).legend.forEach(x => L.push(x));
     if (K.layers.scheme) L.push([C.scheme, 'Proposed Garavogue crossing']);
     if (K.layers.traffic) { (live() && !K.busFast ? TT.legend : TY.legend).forEach(x => L.push(x)); if (TT.key() && ttErr) L.push(['#555', 'Live TomTom data did not load (see staff panel)']); }
@@ -363,7 +377,26 @@
       <div class="k-stat"><b>${fmtN(f?.properties.ha)} ha</b><span>${K.src === 'opw' || K.src === 'coast' ? 'in the flood zone inside the circle, including the river and bay' : 'under water inside the circle, including the river and bay'}</span></div>
       <div class="k-stat"><b>${fmtN(s.commercial)}</b><span>commercial units</span></div>` : '';
     $('#wNote').textContent = on ? today + (K.src === 'opw' || K.src === 'coast' ? ' Indicative only; see floodinfo.ie for the official maps and their conditions of use.' : ' This spreads water over the ground: it ignores tides, defences and drainage, so treat it as an illustration, not a flood map.') : '';
+    planWater(on);
     showLayers(); sendState();
+  }
+  // B: the planning applications this water reaches, and the same water in its other scenarios
+  function planWater(on) {
+    const el = $('#wPlan'); if (!el) return; if (!PWD || !on) { el.hidden = true; return; }
+    const ids = PWD.reached(K); el.hidden = false;
+    let bars = [];
+    if (K.src === 'opw') bars = ['now', 'm', 'h'].map(f => [cap(FUTNAME[f]), { src: 'opw', level: K.level, fut: f }, f === K.fut]).filter(b => PWD.reach[AW.floodKey(b[1])]);
+    else if (K.src === 'coast') bars = LEVELS.coast.map(v => [v ? `+${fmtN(v, 1)} m` : 'Today', { src: 'coast', level: v, rp: K.rp }, v === K.level]);
+    else bars = levels().map(v => [fmtN(v, 1) + ' m', { src: K.src, level: v }, v === K.level]);
+    bars = bars.map(([l, s2, me]) => [l, PWD.reached(s2).length, me]);
+    const mx = Math.max(1, ...bars.map(b => b[1])), z = K.src === 'opw' || K.src === 'coast';
+    el.innerHTML = `<div class="k-plhead"><span class="k-lab">Planning applications this water reaches</span>
+        <button type="button" class="k-btn k-btn-sm" id="wPlanOn" aria-pressed="${planWaterOn}">${planWaterOn ? 'Shown on the model' : 'Show on the model'}</button></div>
+      ${bars.length > 1 ? `<div class="k-plbars">${bars.map(([l, n, me]) => `<div class="k-plbar${me ? ' me' : ''}"><span>${esc(l)}</span><span class="t"><i style="width:${Math.round(100 * n / mx)}%"></i></span><b>${fmtN(n)}</b></div>`).join('')}</div>` : ''}
+      <p class="k-small" style="margin:6px 0 0">Of the ${fmtN(PWD.apps.length)} planning applications made inside the circle since ${PWD.first}, <b style="color:${AW.PLW_LIT}">${fmtN(ids.length)}</b> are on sites ${z ? 'that meet this flood zone' : 'this water reaches'}.</p>
+      <p class="k-note">A site counts if its boundary meets the water. An application is not a building: some are refused or never built.</p>`;
+    $('#wPlanOn').onclick = () => { touch(); planWaterOn = !planWaterOn; water(); };
+    setPlanLit(planWaterOn ? ids : []);
   }
   $('#srcSea').onclick = () => { touch(); K.src = 'sea'; K.level = 3.0; water(); };
   $('#srcLake').onclick = () => { touch(); K.src = 'lake'; K.level = 6.0; water(); };
@@ -402,6 +435,52 @@
     b.onclick = () => { touch(); ask(i); };
     $(p.g === 'water' ? '#presetsWater' : '#presetsTown').append(b);
   });
+  // C: building and the water: questions about the planning applications in the circle
+  const PQ = PWD ? (() => {
+    const A = PWD.apps, idx = f => A.map((a, i) => f(a) ? i : -1).filter(i => i >= 0), yrs = [];
+    for (let y = PWD.first; y <= PWD.last; y++) yrs.push(y);
+    const byYear = ids => yrs.map(y => [String(y), ids.filter(i => A[i].y === y).length, false]);
+    const dec = ids => ids.filter(i => A[i].o === 'g' || A[i].o === 'r'), refused = ids => ids.filter(i => A[i].o === 'r');
+    const pct = ids => { const d = dec(ids); return d.length ? 100 * refused(d).length / d.length : 0; };
+    const fz = idx(a => a.fz), rest = idx(a => !a.fz), ret = idx(a => a.ret), ps = idx(a => a.ps), sol = idx(a => a.sol);
+    const last = PWD.last, partial = ` (${last} so far)`;
+    const top = ids => { const c = {}; ids.forEach(i => { c[A[i].k] = (c[A[i].k] || 0) + 1; }); const [k, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0] || []; return k ? `${AW.PLW[k][1].toLowerCase()} (${fmtN(n)})` : ''; };
+    return [
+      { n: 'Is Sligo still building where the water comes?', s: "Applications in today's flood zones", ids: fz, big: fz.length, flood: { src: 'opw', level: 1, fut: 'now' },
+        text: `${fmtN(fz.length)} of the ${fmtN(A.length)} planning applications in the circle since ${PWD.first} are on sites that meet today's 1-in-100-year river or sea flood zones. The most common: ${top(fz)}.`,
+        chart: { title: `Applications in today's flood zones, each year${partial}`, bars: byYear(fz) } },
+      { n: 'Are flood-zone sites refused more often?', s: 'Refused, in and out of the flood zones', ids: fz, big: fmtN(pct(fz), 1) + '%', flood: { src: 'opw', level: 1, fut: 'now' },
+        text: `${fmtN(refused(fz).length)} of ${fmtN(dec(fz).length)} decided applications in today's flood zones were refused (${fmtN(pct(fz), 1)}%), against ${fmtN(refused(rest).length)} of ${fmtN(dec(rest).length)} elsewhere in the circle (${fmtN(pct(rest), 1)}%).`,
+        chart: { title: 'Refused, as a share of decided applications (%)', bars: [["In today's flood zones", +pct(fz).toFixed(1), true], ['Elsewhere in the circle', +pct(rest).toFixed(1), false]] } },
+      { n: 'How much is built first and asked after?', s: 'Retention applications', ids: ret, big: ret.length,
+        text: `${fmtN(ret.length)} applications asked to keep work already done without permission (retention): ${fmtN(ret.filter(i => A[i].y === last - 1).length)} in ${last - 1} alone. Some are filed as ordinary permissions with retention inside them.`,
+        chart: { title: `Retention applications, each year${partial}`, bars: byYear(ret) } },
+      { n: 'What is changing in the historic town?', s: 'Applications on protected structures', ids: ps, big: ps.length,
+        text: `${fmtN(ps.length)} applications mention a protected structure, ${fmtN(ps.filter(i => A[i].fz).length)} of them in today's flood zones. Each needs the Council's consent for changes to its character.`,
+        chart: { title: `Applications on protected structures, each year${partial}`, bars: byYear(ps) } },
+      { n: 'Is the town going solar?', s: 'Applications with solar panels', ids: sol, big: sol.length,
+        text: `${fmtN(sol.length)} applications include solar panels, from house roofs to factory roofs. Most rooftop panels on homes need no permission at all, so these are only the larger ones.`,
+        chart: { title: `Applications with solar panels, each year${partial}`, bars: byYear(sol) } }];
+  })() : [];
+  function askPlan(i) {
+    const q = PQ[i]; K.preset = -1; K.query = { tgt: 'p', label: q.s }; lastQ = null; lastPQ = q;
+    if (q.flood) { K.src = q.flood.src; K.level = q.flood.level; K.fut = q.flood.fut; K.flood = true; setLevelUI(); } else K.flood = false;
+    showFlood(); setLit('b', []); setPlanLit(q.ids);
+    const mx = Math.max(1, ...q.chart.bars.map(b => b[1]));
+    $('#result').innerHTML = `<div><span class="big" style="color:${AW.PLW_LIT}">${typeof q.big === 'number' ? fmtN(q.big) : q.big}</span>${esc(q.n)}</div>
+      <p class="k-small" style="margin:6px 0">${esc(q.text)}</p>
+      <div class="k-plchart" role="img" aria-label="${esc(q.chart.title)}: ${q.chart.bars.map(b => b[0] + ' ' + b[1]).join(', ')}">${q.chart.bars.map(([l, n, me]) => `<div class="c${me ? ' me' : ''}"><b>${n % 1 ? fmtN(n, 1) : fmtN(n)}</b><i style="height:${Math.round(70 * n / mx)}px"></i><span>${esc(l.length > 4 ? l : "'" + l.slice(2))}</span></div>`).join('')}</div>
+      <p class="k-note">${esc(q.chart.title)}. The sites light up on the model.</p>`;
+    document.querySelectorAll('.k-preset').forEach(b => b.setAttribute('aria-pressed', b.dataset.pq === String(i)));
+    showLayers(); sendState();
+  }
+  PQ.forEach((q, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'k-preset'; b.dataset.pq = i; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = esc(q.n) + `<small>${esc(q.s)}</small>`;
+    b.onclick = () => { touch(); askPlan(i); };
+    $('#presetsPlan')?.append(b);
+  });
+  if (!PQ.length) $('#presetsPlan')?.closest('.k-group')?.remove();
   // build your own
   let tgt = 'b';
   function fieldOpts() { const o = []; if (tgt === 'b') Object.entries(BF).forEach(([k, f]) => o.push([k, 'Building · ' + f.l])); Object.entries(AF).forEach(([k, f]) => o.push(['a.' + k, (tgt === 'b' ? 'Area · ' : '') + f.l])); return o; }
@@ -590,7 +669,7 @@
   // ---------------------------------------------------------------- the projector
   function sendState() {
     touched = true; screenSoon();
-    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, layers: K.layers, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly } });
+    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly } });
   }
   function onMsg(m) {
     if (m.t === 'hello' && m.who === 'out') { outs.add(m.i || 0); link(); sendState(); }
@@ -752,7 +831,10 @@
   function screenInfo() {
     const ids = nOn(), lay = ids.includes(lastLayer) ? lastLayer : ids[ids.length - 1];
     let o, topic;
-    if (K.query && lastQ) {
+    if (K.query && K.query.tgt === 'p' && lastPQ) {
+      const q = lastPQ; topic = 'planning';
+      o = { h: q.n, text: q.text + ' The sites light up on the model in magenta.', stats: [st(q.big, q.s.toLowerCase(), 1), st(PWD.apps.length, `planning applications in the circle since ${PWD.first}`)], chart: q.chart };
+    } else if (K.query && lastQ) {
       const s = summary(D, lastQ.r), b = lastQ.r.tgt === 'b'; topic = 'ask';
       o = { h: cap(lastQ.label), text: b ? 'The buildings that answer the question light up on the model in amber.' : 'The census areas that answer the question light up on the model in amber.',
         stats: b ? [st(s.count, 'buildings', 1), st(s.homes, 'homes'), st(s.vacantHomes, 'vacant homes'), st(s.vacantCommercial, 'vacant commercial units')] : [st(s.count, 'census small areas', 1), st(s.population, 'people'), st(s.households, 'households')] };
