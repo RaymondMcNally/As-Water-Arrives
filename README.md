@@ -13,6 +13,9 @@ The website for the round 1:2500 model of Sligo made for the **16th A-IARG confe
 
 Set-up for the conference (displays, calibration, staff exit, PIN): **[exhibition/README.md](exhibition/README.md)**.
 
+## Sections on and off (admin.html)
+`admin.html` (not in the menu) switches parts of the exhibition on and off: the kiosk's four tabs, its water sources, question groups and layers, the "planning applications the water reaches" panel, the story loop, and the website's Make a model and Data pages. Each switch can have an opening date, and stages set them all at once. The switches live in `access.json`; `js/access.js` applies them on the kiosk and the website (a tab that is off takes everything in it with it; story steps that need something switched off are skipped). Publishing saves `access.json` to GitHub; a kiosk run from a local server needs a `git pull` to see it. On the day, the kiosk's staff panel has **Sections on this kiosk**: changes there apply at once to that kiosk only, are kept in its browser, and **Use the published switches** clears them. If `access.json` is missing, everything is on. It paces what visitors see; it isn't a password.
+
 ## Publishing
 GitHub Pages: Settings › Pages › Deploy from branch › `main` / root. No build step; every library is in `vendor/`, so the site also runs from a college web server or `python3 -m http.server` (it must be served over http, not opened from disk).
 

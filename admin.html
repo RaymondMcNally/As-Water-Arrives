@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Sections · As Water Arrives admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  main { padding: 28px 0 80px }
+  h1 { font-size: clamp(30px, 4vw, 44px) }
+  h2 { font-size: 1.2rem; margin: 0 0 4px }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; margin-top: 24px }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr } }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 18px 18px 12px; margin-bottom: 20px }
+  .small { font-size: 14px; color: var(--ink-2) }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line) }
+  .row:first-of-type { border-top: 0 }
+  .row.child { padding-left: 22px }
+  .row.inherit .name { color: var(--ink-2) }
+  .name { font-weight: 600 }
+  .state { font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; margin-left: 8px }
+  .state.open { color: var(--ok) } .state.shut { color: var(--lichen) } .state.dated { color: var(--sea-2) }
+  .extra { grid-column: 2 / 4; display: none; gap: 8px; flex-wrap: wrap; align-items: center }
+  .row.show-extra .extra { display: flex }
+  input[type=date], input[type=text], input[type=password] { font: 400 14px var(--f-mono); padding: 7px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink) }
+  input[type=text], input[type=password] { width: 100%; box-sizing: border-box }
+  .extra input.note { flex: 1; min-width: 180px; width: auto }
+  label.lbl { display: block; font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 10px 0 4px }
+  .sw { position: relative; width: 44px; height: 26px; flex: none }
+  .sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1 }
+  .sw span { position: absolute; inset: 0; border-radius: 13px; background: var(--line); transition: background .15s }
+  .sw span::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px #0003 }
+  .sw input:checked + span { background: var(--ok) }
+  .sw input:checked + span::after { transform: translateX(18px) }
+  .sw input:focus-visible + span { outline: 2px solid var(--sea); outline-offset: 2px }
+  .more { font-size: 13px }
+  .stg { display: flex; gap: 6px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line) }
+  .stg:first-of-type { border-top: 0 }
+  .stg b { flex: 1; font-size: 15px }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px }
+  .status { font: 500 13px/1.4 var(--f-mono); margin-top: 10px; min-height: 1.4em }
+  .status.ok { color: var(--ok) } .status.err { color: var(--lichen-2) }
+  .dirty { display: none; font: 500 12px var(--f-mono); color: var(--lichen); margin-left: 8px }
+  .is-dirty .dirty { display: inline }
+  details summary { cursor: pointer; font-weight: 600; margin: 4px 0 }
+  .note-box { border-left: 3px solid var(--lichen); padding: 2px 0 2px 12px; margin: 14px 0 0 }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><b>As Water Arrives</b><span>Sections · admin</span></a>
+    <nav aria-label="Pages"><a href="index.html">The model</a><a href="kiosk.html">Kiosk</a></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="eyebrow">Admin · not in the menu</div>
+    <h1>What the exhibition shows</h1>
+    <p class="lede">Switch parts of the kiosk and the website on or off. A kiosk tab that is off disappears with everything in it; a layer that is off can't be put on the model; a website page that is off shows a "not open yet" notice. Give an item a date and it opens itself that morning.</p>
+    <p class="small note-box">Running the kiosk from a local server? Publishing saves to GitHub, so the exhibition computer needs a <code>git pull</code> (or a fresh download) before the kiosk sees it. For changes on the day, use <b>Sections on this kiosk</b> in the kiosk's staff panel instead: they apply at once, to that kiosk only. This paces what visitors see; it isn't a password.</p>
+
+    <div class="grid">
+      <div id="lists"><p class="small">Loading the current settings…</p></div>
+      <aside>
+        <div class="panel">
+          <h2>Publish <span class="dirty">· unsaved changes</span></h2>
+          <p class="small">Saves <code>access.json</code> to the GitHub repository. GitHub Pages shows it within a minute or two.</p>
+          <div class="btns"><button type="button" class="btn primary" id="publish">Publish to GitHub</button><button type="button" class="btn" id="download">Download access.json</button></div>
+          <div class="status" id="status" role="status"></div>
+          <details id="ghBox">
+            <summary>GitHub connection</summary>
+            <label class="lbl" for="token">Access token</label>
+            <input type="password" id="token" autocomplete="off" placeholder="github_pat_…">
+            <p class="small" style="margin-top:6px">A fine-grained token with <b>Contents: read and write</b> on As-Water-Arrives. It is kept only in this browser.</p>
+            <label class="lbl" for="repo">Repository</label>
+            <input type="text" id="repo" placeholder="owner/repo">
+            <label class="lbl" for="branch">Branch</label>
+            <input type="text" id="branch" value="main">
+            <div class="btns"><button type="button" class="btn sm" id="saveGh">Save connection</button><button type="button" class="btn sm" id="forget">Forget token</button></div>
+          </details>
+        </div>
+        <div class="panel">
+          <h2>Stages</h2>
+          <p class="small">One click sets every switch to match a stage. Then publish.</p>
+          <div id="stages"></div>
+          <div class="btns"><button type="button" class="btn sm" id="addStage">Save switches as a stage</button></div>
+        </div>
+        <div class="panel">
+          <h2>Notice on closed pages</h2>
+          <label class="lbl" for="message">Shown when a website page is off and has no note</label>
+          <input type="text" id="message">
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } } };
+  let cfg = null, sha = null, dirty = false;
+
+  const guessRepo = () => { const m = location.hostname.match(/^([^.]+)\.github\.io$/i), seg = location.pathname.split('/').filter(Boolean); return m && seg.length > 1 ? m[1] + '/' + seg[0] : 'raymondmcnally/As-Water-Arrives'; };
+  const repo = () => ($('repo').value || '').trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
+  $('repo').value = LS.get('aw-admin-repo') || guessRepo();
+  $('branch').value = LS.get('aw-admin-branch') || 'main';
+  $('token').value = LS.get('aw-gh-token') || '';
+  if (!$('token').value) $('ghBox').open = true;
+
+  const status = (t, k) => { $('status').textContent = t; $('status').className = 'status ' + (k || ''); };
+  const setDirty = v => { dirty = v; document.body.classList.toggle('is-dirty', v); };
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  const today = (() => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
+  const fmt = s => new Date(s + 'T12:00:00').toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' });
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+  const b64e = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
+  const api = (path, opt = {}) => fetch('https://api.github.com/repos/' + repo() + path, Object.assign({}, opt, { headers: Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + $('token').value.trim(), 'X-GitHub-Api-Version': '2022-11-28' }, opt.headers || {}) }));
+
+  // load: from GitHub when a token is saved (always current), otherwise the copy this site serves
+  async function load() {
+    if ($('token').value && repo()) {
+      try {
+        const r = await api('/contents/access.json?ref=' + encodeURIComponent($('branch').value || 'main'));
+        if (r.ok) { const j = await r.json(); sha = j.sha; cfg = JSON.parse(b64d(j.content)); render(); status('Loaded from GitHub.', 'ok'); return; }
+        status('GitHub said ' + r.status + (r.status === 401 ? ' (token not accepted)' : r.status === 404 ? ' (no access to this repository, or access.json missing)' : '') + '. Showing the copy this site serves.', 'err');
+      } catch (e) { status('Couldn’t reach GitHub. Showing the copy this site serves.', 'err'); }
+    }
+    try { const r = await fetch('access.json?t=' + Date.now(), { cache: 'no-store' }); cfg = await r.json(); render(); }
+    catch (e) { $('lists').innerHTML = '<p class="status err">Couldn’t read access.json. Open this page from the website or a local server, not straight from a folder.</p>'; }
+  }
+
+  // switches
+  const byId = () => Object.fromEntries(cfg.items.map(i => [i.id, i]));
+  const selfOpen = it => it.on || (it.from && today >= it.from);
+  const openAll = (it, B) => selfOpen(it) && (!it.parent || !B[it.parent] || openAll(B[it.parent], B));
+  function render() {
+    $('message').value = cfg.message || '';
+    const groups = [], B = byId();
+    cfg.items.forEach(it => { let g = groups.find(g => g.name === it.group); if (!g) groups.push(g = { name: it.group, items: [] }); g.items.push(it); });
+    $('lists').innerHTML = groups.map(g => '<section class="panel"><h2>' + esc(g.name) + '</h2>' + (g.items[0].groupNote ? '<p class="small">' + esc(g.items[0].groupNote) + '</p>' : '') +
+      g.items.map(it => {
+        const par = it.parent && B[it.parent], parShut = par && !openAll(par, B);
+        const st = parShut ? ['shut', 'Hidden with ' + par.label] : it.on ? ['open', 'On'] : it.from ? (today >= it.from ? ['open', 'Opened ' + fmt(it.from)] : ['dated', 'Opens ' + fmt(it.from)]) : ['shut', 'Off'];
+        return '<div class="row' + (par ? ' child' : '') + (parShut ? ' inherit' : '') + (it.from || it.note ? ' show-extra' : '') + '" data-id="' + esc(it.id) + '">' +
+          '<span class="sw"><input type="checkbox" aria-label="' + esc(it.label) + ' on"' + (it.on ? ' checked' : '') + '><span></span></span>' +
+          '<div><span class="name">' + esc(it.label) + '</span><span class="state ' + st[0] + '">' + esc(st[1]) + '</span></div>' +
+          '<button type="button" class="btn sm more">Date' + (it.pages ? ' / note' : '') + '</button>' +
+          '<div class="extra"><label class="small">Opens on <input type="date" value="' + esc(it.from) + '"></label>' +
+          (it.pages ? '<input type="text" class="note" placeholder="Note on the closed page, e.g. Opens after the conference" value="' + esc(it.note) + '">' : '') + '</div></div>';
+      }).join('') + '</section>').join('');
+    renderStages();
+  }
+  $('lists').addEventListener('click', e => { const b = e.target.closest('.more'); if (b) b.closest('.row').classList.toggle('show-extra'); });
+  $('lists').addEventListener('change', e => {
+    const row = e.target.closest('.row'); if (!row) return;
+    const it = cfg.items.find(i => i.id === row.dataset.id);
+    if (e.target.type === 'checkbox') it.on = e.target.checked;
+    else if (e.target.type === 'date') { it.from = e.target.value; if (it.from) it.on = false; }
+    else if (e.target.classList.contains('note')) it.note = e.target.value;
+    setDirty(true); render();
+  });
+  $('message').oninput = e => { cfg.message = e.target.value; setDirty(true); };
+
+  // stages
+  function renderStages() {
+    $('stages').innerHTML = (cfg.stages || []).map((s, i) => '<div class="stg" data-i="' + i + '"><b>' + esc(s.name) + '</b><button type="button" class="btn sm" data-a="apply">Apply</button><button type="button" class="btn sm" data-a="rename" aria-label="Rename ' + esc(s.name) + '">Rename</button><button type="button" class="btn sm" data-a="del" aria-label="Delete ' + esc(s.name) + '">×</button></div>').join('') || '<p class="small">No stages yet.</p>';
+  }
+  $('stages').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const i = +b.closest('.stg').dataset.i, s = cfg.stages[i];
+    if (b.dataset.a === 'apply') { cfg.items.forEach(it => { it.on = s.open.includes(it.id); it.from = ''; }); setDirty(true); render(); status('Switches set to “' + s.name + '”. Publish to send it to the site.'); }
+    if (b.dataset.a === 'rename') { const n = prompt('Stage name', s.name); if (n) { s.name = n; setDirty(true); renderStages(); } }
+    if (b.dataset.a === 'del' && confirm('Delete the stage “' + s.name + '”?')) { cfg.stages.splice(i, 1); setDirty(true); renderStages(); }
+  };
+  $('addStage').onclick = () => {
+    const n = prompt('Name for this stage', 'Stage ' + ((cfg.stages || []).length + 1)); if (!n) return;
+    (cfg.stages = cfg.stages || []).push({ name: n, open: cfg.items.filter(it => it.on).map(it => it.id) }); setDirty(true); renderStages();
+  };
+
+  // save
+  const text = () => { cfg.updated = new Date().toISOString(); return JSON.stringify(cfg, null, 1) + '\n'; };
+  $('download').onclick = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text()], { type: 'application/json' })); a.download = 'access.json'; a.click();
+    status('Downloaded. Put it in the site’s top folder (replacing the old one), then reload the kiosk.', 'ok'); setDirty(false);
+  };
+  $('publish').onclick = async () => {
+    if (!$('token').value.trim() || !repo()) { $('ghBox').open = true; status('Add a token and repository under GitHub connection first, or use Download.', 'err'); return; }
+    $('publish').disabled = true; status('Publishing…');
+    try {
+      const br = $('branch').value || 'main';
+      if (!sha) { const r = await api('/contents/access.json?ref=' + encodeURIComponent(br)); if (r.ok) sha = (await r.json()).sha; }
+      const r = await api('/contents/access.json', { method: 'PUT', body: JSON.stringify({ message: 'Update exhibition sections', content: b64e(text()), sha: sha || undefined, branch: br }) });
+      const j = await r.json();
+      if (r.ok) { sha = j.content.sha; setDirty(false); status('Published ' + new Date().toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) + '. GitHub Pages shows it within a minute or two; a local kiosk after a git pull.', 'ok'); }
+      else if (r.status === 409) { sha = null; status('access.json changed on GitHub since this page loaded. Reload the page and try again.', 'err'); }
+      else status('GitHub refused (' + r.status + '): ' + (j.message || '') + (r.status === 401 ? '. Check the token.' : r.status === 403 || r.status === 404 ? '. The token needs Contents: read and write on ' + repo() + '.' : ''), 'err');
+    } catch (e) { status('Couldn’t reach GitHub: ' + e.message, 'err'); }
+    $('publish').disabled = false;
+  };
+  $('saveGh').onclick = () => { LS.set('aw-gh-token', $('token').value.trim() || null); LS.set('aw-admin-repo', repo() || null); LS.set('aw-admin-branch', $('branch').value.trim() || null); status('Connection saved in this browser.', 'ok'); sha = null; if (!dirty) load(); };
+  $('forget').onclick = () => { LS.set('aw-gh-token', null); $('token').value = ''; status('Token removed from this browser.', 'ok'); };
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -169,6 +169,12 @@
       <a class="k-btn" href="index.html">Leave exhibition mode</a>
       <button type="button" class="k-btn" id="staffBack">Back to the kiosk</button>
     </div>
+    <details class="k-acc" id="accBox">
+      <summary>Sections on this kiosk</summary>
+      <p class="k-small">The published switches come from <code>access.json</code> (edit them on <code>admin.html</code>). Changes here apply to this kiosk only, are kept in this browser, and restart the kiosk.</p>
+      <div id="accList"></div>
+      <div class="k-row"><button type="button" class="k-btn k-btn-sm k-btn-acc" id="accSave">Save and restart the kiosk</button><button type="button" class="k-btn k-btn-sm" id="accClear">Use the published switches</button></div>
+    </details>
     <div class="k-ttkey">
       <label class="k-small" for="ttKey">TomTom API key, optional: makes the Traffic layer live (kept in this browser only; leave blank to remove)</label>
       <div class="k-row"><input type="password" id="ttKey" class="k-select" autocomplete="off" placeholder="Paste the key"><button type="button" class="k-btn k-btn-sm" id="ttSave">Save key</button><button type="button" class="k-btn k-btn-sm" id="ttTest">Test key</button></div>
@@ -197,6 +203,7 @@
 <script src="js/traffic.js"></script>
 <script src="js/typical.js"></script>
 <script src="js/trafficrec.js"></script>
+<script src="js/access.js"></script>
 <script src="js/kiosk.js"></script>
 </body>
 </html>

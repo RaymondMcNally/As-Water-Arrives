@@ -185,3 +185,13 @@ button, select, input { font: inherit; color: inherit }
 .k-plchart .c.me i { background: #ff5fd2 }
 .k-plchart .c b { font: 500 12px var(--f-mono); color: var(--ink) }
 .k-plchart .c span { font: 400 11.5px var(--f-mono); color: var(--dim); text-align: center; line-height: 1.2 }
+
+/* staff panel: sections on this kiosk */
+.k-acc { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px }
+.k-acc summary { cursor: pointer; font-weight: 600; padding: 6px 0 }
+#accList { max-height: 46vh; overflow: auto; display: grid; gap: 10px; margin: 8px 0 }
+.k-accg { display: grid; gap: 2px }
+.k-accrow { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px }
+.k-accrow input { width: 22px; height: 22px; accent-color: var(--acc) }
+.k-accrow em { font-style: normal; font: 500 11px var(--f-mono); color: var(--acc); text-transform: uppercase; letter-spacing: .06em }
+.k-accpar span { color: var(--faint) }

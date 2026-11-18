@@ -6,6 +6,9 @@
   const { BF, AF, fmtField, normKey, run, summary, PRESETS, C, areaColours } = Q;
 
   const cfg = await getJSON('exhibition/config.json').catch(() => ({ staffPin: '1234', idleSeconds: 180 }));
+  const ACC = await AW.access.ready, open = id => ACC.open(id);       // section switches (access.json, admin.html; staff panel overrides)
+  const SRC0 = [['sea', { level: 3.0 }], ['lake', { level: 6.0 }], ['opw', { level: 10, fut: 'now' }], ['coast', { level: 1, rp: 100 }]].find(([k]) => open('src-' + k)) || ['sea', { level: 3.0 }];
+  const WATER_ON = () => open('tab-water') && SRC0 && open('src-' + SRC0[0]);
   const boot = m => { $('#bootMsg').textContent = m; };
 
   // ---------------------------------------------------------------- data
@@ -37,7 +40,7 @@
     { id: 'buses', n: 'Town buses', s: 'S1, S2 and S3, from the timetable', col: '#ff4f7b', on: false },
     { id: 'traffic', n: 'Traffic', s: 'Main roads, typical for the time of day', col: '#e53935', on: false }
   ];
-  const DEF = () => ({ tab: 'water', src: 'sea', level: 3.0, flood: true, preset: -1, query: null, layers: Object.fromEntries(LAYERS.map(l => [l.id, l.on])), areaKey: 'pct_ber_e_to_g', busFast: false, rp: 100, fut: 'now', planY: 2026, planOnly: false, solo: true });
+  const DEF = () => ({ tab: 'water', src: SRC0[0], level: 3.0, ...SRC0[1], flood: WATER_ON(), preset: -1, query: null, layers: Object.fromEntries(LAYERS.map(l => [l.id, l.on])), areaKey: 'pct_ber_e_to_g', busFast: false, rp: 100, fut: 'now', planY: 2026, planOnly: false, solo: true });
   let K = DEF(), touched = false, lastTouch = Date.now();
   let litB = new Set(), litA = new Set(), litP = [], planWaterOn = true, lastPQ = null, ready = false, lastL = [], lastQ = null, lastLayer = null;
   const screens = new Set();                                // story screens open (screen.html on the large monitor)
@@ -57,6 +60,8 @@
   const NH = await AW.niah(); if (NH) LAYERS.push({ id: 'niah', n: 'Architectural heritage', s: 'NIAH buildings, by rating', col: AW.NIAH.National[0], on: false });
   const PW = await AW.power(); if (PW) LAYERS.push({ id: 'power', n: 'Electricity', s: 'Lines, substations, transformers', col: AW.POWER.sub[0], on: false });
   const CY = await AW.cycling(); if (CY) LAYERS.push({ id: 'cycle', n: 'Cycle routes', s: 'Tracks, shared paths and lanes', col: AW.CYCLE.track[0], on: false });
+  for (let i = LAYERS.length - 1; i >= 0; i--) if (!open('layer-' + LAYERS[i].id)) LAYERS.splice(i, 1);
+  K = DEF();
   const TT = AW.traffic; TT.setConfigKey(cfg.tomtomKey); let ttB = -1, ttErr = '', ttRetry = 0;
   const TY = AW.typicalTraffic, RC = AW.trafficRec; let tyStep = null;
   const LV = [.3, .6, .8, 1];                                   // recorded level → the colour scale typical traffic uses
@@ -356,7 +361,7 @@
     $('#lvTicks').innerHTML = lv.map(v => `<span>${O ? OPWNAME[v] : CO ? (v ? '+' + fmtN(v, 1) + ' m' : 'Today') : fmtN(v, 1)}</span>`).join('');
     $('#lvOut').textContent = O ? OPWNAME[K.level] : CO ? (K.level ? `+${fmtN(K.level, 1)} m` : 'Today') : fmtN(K.level, 1) + ' m OD';
     $('#pWater .k-levelhead span').textContent = O ? 'A flood this likely' : CO ? 'Sea level: today, or the rise by about 2100' : 'Water level';
-    [['#srcSea', 'sea'], ['#srcLake', 'lake'], ['#srcOpw', 'opw'], ['#srcCoast', 'coast']].forEach(([id, v]) => $(id).setAttribute('aria-pressed', K.src === v));
+    [['#srcSea', 'sea'], ['#srcLake', 'lake'], ['#srcOpw', 'opw'], ['#srcCoast', 'coast']].forEach(([id, v]) => $(id)?.setAttribute('aria-pressed', K.src === v));
     $('#pWater').classList.toggle('k-opw', O); $('#pWater').classList.toggle('k-lake', K.src === 'lake'); $('#pWater').classList.toggle('k-coast', CO);
     $('#rpSeg').hidden = !CO; $('#futSeg').hidden = !O;
     $('#rpSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === K.rp));
@@ -382,7 +387,7 @@
   }
   // B: the planning applications this water reaches, and the same water in its other scenarios
   function planWater(on) {
-    const el = $('#wPlan'); if (!el) return; if (!PWD || !on) { el.hidden = true; return; }
+    const el = $('#wPlan'); if (!el) return; if (!PWD || !on || !open('water-planning')) { el.hidden = true; return; }
     const ids = PWD.reached(K); el.hidden = false;
     let bars = [];
     if (K.src === 'opw') bars = ['now', 'm', 'h'].map(f => [cap(FUTNAME[f]), { src: 'opw', level: K.level, fut: f }, f === K.fut]).filter(b => PWD.reach[AW.floodKey(b[1])]);
@@ -398,6 +403,7 @@
     $('#wPlanOn').onclick = () => { touch(); planWaterOn = !planWaterOn; water(); };
     setPlanLit(planWaterOn ? ids : []);
   }
+  [['#srcSea', 'sea'], ['#srcLake', 'lake'], ['#srcOpw', 'opw'], ['#srcCoast', 'coast']].forEach(([id, k]) => { if (!open('src-' + k)) $(id).style.display = 'none'; });
   $('#srcSea').onclick = () => { touch(); K.src = 'sea'; K.level = 3.0; water(); };
   $('#srcLake').onclick = () => { touch(); K.src = 'lake'; K.level = 6.0; water(); };
   $('#srcOpw').onclick = () => { touch(); K.src = 'opw'; K.fut = 'now'; K.level = 10; water(); };
@@ -430,6 +436,7 @@
     showLayers(); sendState();
   }
   PRESETS.forEach((p, i) => {
+    if (!open(p.g === 'water' ? 'ask-water' : 'ask-town') || (p.flood && !open('src-' + p.flood.src))) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'k-preset'; b.dataset.i = i; b.setAttribute('aria-pressed', 'false');
     b.innerHTML = esc(p.n) + (p.s ? `<small>${esc(p.s)}</small>` : '');
     b.onclick = () => { touch(); ask(i); };
@@ -464,7 +471,7 @@
   })() : [];
   function askPlan(i) {
     const q = PQ[i]; K.preset = -1; K.query = { tgt: 'p', label: q.s }; lastQ = null; lastPQ = q;
-    if (q.flood) { K.src = q.flood.src; K.level = q.flood.level; K.fut = q.flood.fut; K.flood = true; setLevelUI(); } else K.flood = false;
+    if (q.flood && open('src-' + q.flood.src)) { K.src = q.flood.src; K.level = q.flood.level; K.fut = q.flood.fut; K.flood = true; setLevelUI(); } else K.flood = false;
     showFlood(); setLit('b', []); setPlanLit(q.ids);
     const mx = Math.max(1, ...q.chart.bars.map(b => b[1]));
     $('#result').innerHTML = `<div><span class="big" style="color:${AW.PLW_LIT}">${typeof q.big === 'number' ? fmtN(q.big) : q.big}</span>${esc(q.n)}</div>
@@ -474,13 +481,15 @@
     document.querySelectorAll('.k-preset').forEach(b => b.setAttribute('aria-pressed', b.dataset.pq === String(i)));
     showLayers(); sendState();
   }
-  PQ.forEach((q, i) => {
+  if (open('ask-plan')) PQ.forEach((q, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'k-preset'; b.dataset.pq = i; b.setAttribute('aria-pressed', 'false');
     b.innerHTML = esc(q.n) + `<small>${esc(q.s)}</small>`;
     b.onclick = () => { touch(); askPlan(i); };
     $('#presetsPlan')?.append(b);
   });
-  if (!PQ.length) $('#presetsPlan')?.closest('.k-group')?.remove();
+  if (!PQ.length || !open('ask-plan')) $('#presetsPlan')?.closest('.k-group')?.remove();
+  ['#presetsWater', '#presetsTown'].forEach(id => { if ($(id) && !$(id).children.length) $(id).closest('.k-group')?.remove(); });
+  if (!open('ask-build')) document.querySelector('.k-build')?.remove();
   // build your own
   let tgt = 'b';
   function fieldOpts() { const o = []; if (tgt === 'b') Object.entries(BF).forEach(([k, f]) => o.push([k, 'Building · ' + f.l])); Object.entries(AF).forEach(([k, f]) => o.push(['a.' + k, (tgt === 'b' ? 'Area · ' : '') + f.l])); return o; }
@@ -570,7 +579,11 @@
   $('#areaKey').onchange = e => { touch(); K.areaKey = e.target.value; K.layers.areas = true; syncTiles(); showLayers(); sendState(); };
 
   // ---------------------------------------------------------------- tabs
+  const TABS = ['water', 'ask', 'layers', 'about'].filter(x => open('tab-' + x));
+  document.querySelectorAll('.k-tab').forEach(b => { if (!open('tab-' + b.dataset.tab)) b.remove(); });
+  $('.k-tabs').style.gridTemplateColumns = `repeat(${Math.max(1, TABS.length)}, minmax(0, 1fr))`;
   function tab(t) {
+    if (!TABS.includes(t)) t = TABS[0] || 'about';
     K.tab = t;
     document.querySelectorAll('.k-tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t));
     ['water', 'ask', 'layers', 'about'].forEach(x => { $('#p' + x[0].toUpperCase() + x.slice(1)).hidden = x !== t; });
@@ -717,13 +730,13 @@
     K = DEF(); lastLayer = null; lastQ = null; touched = false; $('#insp').hidden = true; $('#pinModal').hidden = true;
     document.querySelectorAll('.k-preset').forEach(b => b.setAttribute('aria-pressed', 'false'));
     $('#result').innerHTML = '<span class="k-dim">Pick a question. The answer lights up on the model.</span>';
-    $('#areaKey').value = K.areaKey; syncTiles(); tab('water'); water(true); homeView();
+    $('#areaKey').value = K.areaKey; syncTiles(); tab('water'); water(WATER_ON()); homeView();
   }
   setInterval(() => {
     const idle = Date.now() - lastTouch;
     // lastTouch moves only on a real touch, so the story's own changes never count as someone using the kiosk
     const staffOpen = !$('#staffModal').hidden || !$('#pinModal').hidden;
-    if (cfg.story !== false) { if (!story.on && !staffOpen && idle > (+cfg.storyAfterSeconds || 40) * 1000) storyStart(); }
+    if (cfg.story !== false && open('story') && STEPS.length) { if (!story.on && !staffOpen && idle > (+cfg.storyAfterSeconds || 40) * 1000) storyStart(); }
     else if (touched && !staffOpen && idle > (+cfg.idleSeconds || 180) * 1000) reset();
   }, 5000);
 
@@ -736,21 +749,21 @@
   function noWater(ids) { only(ids); water(false); showLayers(); sendState(); }
   const listNames = (a, n) => a.length <= n ? a.join(' and ').replace(/ and (?=.* and )/g, ', ') : a.slice(0, n).join(', ') + ' and others';
   const STEPS = [
-    () => { const s = seaAt(0, 100); return ['Today', `A storm tide that comes once a century already reaches ${fmtN(s.count)} buildings in Sligo, along the quays and the river.`]; },
-    () => { const s = seaAt(0.5, 100); return ['About 2100: the sea 0.5 m higher', `The same storm then reaches ${fmtN(s.count)} buildings.`]; },
-    () => { const s = seaAt(1, 100); return ['About 2100: the sea 1 m higher', `${fmtN(s.count)} buildings and ${fmtN(s.homes)} homes are in the flood zone.`]; },
-    () => { const s = seaAt(2, 2); return ['The sea 2 m higher', `Then a storm tide expected every other winter reaches ${fmtN(s.count)} buildings.`]; },
-    SH && (() => { seaAt(0, 100, ['shore']); const P = k => SH.periods.find(p => p.k === k) || { ha: 0, flood: {} }, tot = SH.periods.reduce((t, p) => t + p.ha, 0);
+    open('src-coast') && (() => { const s = seaAt(0, 100); return ['Today', `A storm tide that comes once a century already reaches ${fmtN(s.count)} buildings in Sligo, along the quays and the river.`]; }),
+    open('src-coast') && (() => { const s = seaAt(0.5, 100); return ['About 2100: the sea 0.5 m higher', `The same storm then reaches ${fmtN(s.count)} buildings.`]; }),
+    open('src-coast') && (() => { const s = seaAt(1, 100); return ['About 2100: the sea 1 m higher', `${fmtN(s.count)} buildings and ${fmtN(s.homes)} homes are in the flood zone.`]; }),
+    open('src-coast') && (() => { const s = seaAt(2, 2); return ['The sea 2 m higher', `Then a storm tide expected every other winter reaches ${fmtN(s.count)} buildings.`]; }),
+    SH && open('src-coast') && open('layer-shore') && (() => { seaAt(0, 100, ['shore']); const P = k => SH.periods.find(p => p.k === k) || { ha: 0, flood: {} }, tot = SH.periods.reduce((t, p) => t + p.ha, 0);
       return ['The docks were the sea', `About ${fmtN(tot)} ha of the docks was mudflat at high tide. The oldest part, behind the Ballast Wall, is the lowest: ${P('pre1837').flood['0']}% of it is in today's 1-in-100-year flood zone, ${P('pre1837').flood['1']}% with the sea 1 m higher.`]; }),
-    NH && (() => { seaAt(1, 100, ['niah']); const hit = NH.items.filter(o => o.fz1), nat = [...new Set(hit.filter(o => o.rating === 'National').map(o => o.name))];
+    NH && open('src-coast') && open('layer-niah') && (() => { seaAt(1, 100, ['niah']); const hit = NH.items.filter(o => o.fz1), nat = [...new Set(hit.filter(o => o.rating === 'National').map(o => o.name))];
       return ['Heritage in the water\'s way', `${fmtN(hit.length)} buildings in the National Inventory of Architectural Heritage stand in that flood zone${nat.length ? ', among them ' + listNames(nat, 3) : ''}.`]; }),
-    PW && (() => { seaAt(0, 100, ['power']); const n = PW.pts.filter(p => (p.k === 'sub' || p.k === 'tx') && p.fz).length;
+    PW && open('src-coast') && open('layer-power') && (() => { seaAt(0, 100, ['power']); const n = PW.pts.filter(p => (p.k === 'sub' || p.k === 'tx') && p.fz).length;
       return ['When the water reaches the wires', `${fmtN(n)} local substations and transformers are already inside today's flood zone. When one floods, the power cut reaches well beyond the water.`]; }),
-    NA && (() => { noWater(['nature']); const n = D.B.filter(b => b.properties.pz != null && b.properties.pz <= 50).length;
+    NA && open('layer-nature') && (() => { noWater(['nature']); const n = D.B.filter(b => b.properties.pz != null && b.properties.pz <= 50).length;
       return ['The river is protected too', `The Garavogue is part of Lough Gill Special Area of Conservation. ${fmtN(n)} buildings stand within 50 m of a protected site.`]; }),
-    PL && (() => { K.planY = PL.last; K.planOnly = false; $('#planY').value = PL.last; noWater(['planning']); const g = PL.shown(PL.last, false), fz = g.filter(a => a.fz);
+    PL && open('layer-planning') && (() => { K.planY = PL.last; K.planOnly = false; $('#planY').value = PL.last; noWater(['planning']); const g = PL.shown(PL.last, false), fz = g.filter(a => a.fz);
       return ['Sligo keeps building', `Since 2017, ${fmtN(g.length)} planning permissions for about ${fmtN(g.reduce((t, a) => t + a.h, 0))} new homes. ${fmtN(fz.length)} of the sites are in today's flood zones.`]; }),
-    () => { only([]); K.src = 'sea'; K.level = 3; water(true); return ['As Water Arrives', 'Touch the screen to raise the water yourself, and ask the town your own questions.']; }
+    () => { only([]); Object.assign(K, { src: SRC0[0], ...SRC0[1] }); water(WATER_ON()); return ['As Water Arrives', 'Touch the screen to raise the water yourself, and ask the town your own questions.']; }
   ].filter(Boolean);
   function storyShow() {
     const [h, t] = STEPS[story.i](); tab('water'); homeView();
@@ -764,10 +777,28 @@
   }
   function storyStop() {
     if (!story.on) return; story.on = false; clearInterval(story.t); $('#story').hidden = true; $('#k').classList.remove('story-on');
-    K = DEF(); lastLayer = null; lastQ = null; syncTiles(); tab('water'); water(true); touched = true; touch();
+    K = DEF(); lastLayer = null; lastQ = null; syncTiles(); tab('water'); water(WATER_ON()); touched = true; touch();
   }
   $('#story').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); storyStop(); });
   $('#staffStory').onclick = () => { $('#staffModal').hidden = true; storyStart(); };
+
+  // ---------------------------------------------------------------- staff panel: sections on this kiosk (overrides access.json in this browser)
+  function accList() {
+    const box = $('#accList'); if (!box) return;
+    const items = ACC.items(); if (!items.length) { box.innerHTML = '<p class="k-small">No access.json found, so everything is on.</p>'; return; }
+    const pub = it => !!(it.on || (it.from && ACC.today >= it.from)), groups = [];
+    items.forEach(it => { let g = groups.find(x => x.n === it.group); if (!g) groups.push(g = { n: it.group, items: [] }); g.items.push(it); });
+    box.innerHTML = groups.map(g => `<div class="k-accg"><span class="k-lab">${esc(g.n)}</span>${g.items.map(it => {
+      const mine = it.id in ACC.local ? !!ACC.local[it.id] : pub(it), par = it.parent && !ACC.open(it.parent);
+      return `<label class="k-accrow${par ? ' k-accpar' : ''}"><input type="checkbox" data-id="${esc(it.id)}"${mine ? ' checked' : ''}><span>${esc(it.label)}</span>${it.id in ACC.local && ACC.local[it.id] !== pub(it) ? '<em>changed here</em>' : ''}${par ? '<em>hidden with its tab</em>' : ''}</label>`; }).join('')}</div>`).join('');
+  }
+  $('#accSave').onclick = () => {
+    const pub = Object.fromEntries(ACC.items().map(it => [it.id, !!(it.on || (it.from && ACC.today >= it.from))])), o = {};
+    document.querySelectorAll('#accList input[data-id]').forEach(c => { if (c.checked !== pub[c.dataset.id]) o[c.dataset.id] = c.checked; });
+    ACC.setLocal(o); location.reload();
+  };
+  $('#accClear').onclick = () => { ACC.setLocal({}); location.reload(); };
+  $('#accBox').addEventListener('toggle', accList);
 
   // ---------------------------------------------------------------- the story screen: a large monitor beside the model (screen.html)
   // It shows in words, numbers and pictures what the model is showing. The kiosk works out everything; the screen only draws it.
@@ -865,6 +896,6 @@
 
   // ---------------------------------------------------------------- go
   ready = true;
-  $('#areaKey').value = K.areaKey; syncTiles(); tab('water'); water(true); touched = false;
+  $('#areaKey').value = K.areaKey; syncTiles(); tab('water'); water(WATER_ON()); touched = false;
   $('#boot').classList.add('done');
 })().catch(e => { const m = document.getElementById('bootMsg'); if (m) m.textContent = 'Could not start: ' + e.message; console.error(e); });

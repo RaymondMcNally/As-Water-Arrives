@@ -1,0 +1,403 @@
+{
+ "version": 1,
+ "updated": "2026-11-18T10:00:00Z",
+ "message": "This part of the exhibition opens later.",
+ "items": [
+  {
+   "id": "tab-water",
+   "group": "Kiosk sections",
+   "label": "01 Water arrives",
+   "on": true,
+   "from": "",
+   "note": "",
+   "groupNote": "The four tabs of the kiosk. A tab that is off disappears, with everything in it."
+  },
+  {
+   "id": "tab-ask",
+   "group": "Kiosk sections",
+   "label": "02 Ask the town",
+   "on": true,
+   "from": "",
+   "note": ""
+  },
+  {
+   "id": "tab-layers",
+   "group": "Kiosk sections",
+   "label": "03 On the model",
+   "on": true,
+   "from": "",
+   "note": ""
+  },
+  {
+   "id": "tab-about",
+   "group": "Kiosk sections",
+   "label": "04 About",
+   "on": true,
+   "from": "",
+   "note": ""
+  },
+  {
+   "id": "src-sea",
+   "group": "01 Water arrives",
+   "label": "From the sea",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-water",
+   "groupNote": "Where the water comes from. The kiosk starts with the first one that is on."
+  },
+  {
+   "id": "src-lake",
+   "group": "01 Water arrives",
+   "label": "From Lough Gill",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-water"
+  },
+  {
+   "id": "src-opw",
+   "group": "01 Water arrives",
+   "label": "OPW river maps",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-water"
+  },
+  {
+   "id": "src-coast",
+   "group": "01 Water arrives",
+   "label": "Sea-level rise (OPW sea maps)",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-water"
+  },
+  {
+   "id": "water-planning",
+   "group": "01 Water arrives",
+   "label": "Planning applications the water reaches",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-water"
+  },
+  {
+   "id": "ask-water",
+   "group": "02 Ask the town",
+   "label": "Water questions",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-ask",
+   "groupNote": "Question groups. A water question whose source is off is left out."
+  },
+  {
+   "id": "ask-plan",
+   "group": "02 Ask the town",
+   "label": "Building and the water",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-ask"
+  },
+  {
+   "id": "ask-town",
+   "group": "02 Ask the town",
+   "label": "The town questions",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-ask"
+  },
+  {
+   "id": "ask-build",
+   "group": "02 Ask the town",
+   "label": "Build your own question",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-ask"
+  },
+  {
+   "id": "layer-water",
+   "group": "03 On the model: layers",
+   "label": "Water today",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers",
+   "groupNote": "Layers a visitor can switch on. Roads and Water today are on under everything else."
+  },
+  {
+   "id": "layer-shore",
+   "group": "03 On the model: layers",
+   "label": "Shoreline of the docks",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-opw",
+   "group": "03 On the model: layers",
+   "label": "OPW flood maps",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-sewer",
+   "group": "03 On the model: layers",
+   "label": "Sewers",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-watermains",
+   "group": "03 On the model: layers",
+   "label": "Water mains",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-roads",
+   "group": "03 On the model: layers",
+   "label": "Roads",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-buses",
+   "group": "03 On the model: layers",
+   "label": "Town buses",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-traffic",
+   "group": "03 On the model: layers",
+   "label": "Traffic",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-cycle",
+   "group": "03 On the model: layers",
+   "label": "Cycle routes",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-areas",
+   "group": "03 On the model: layers",
+   "label": "Census areas",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-zoning",
+   "group": "03 On the model: layers",
+   "label": "Zoning",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-land",
+   "group": "03 On the model: layers",
+   "label": "Vacant and zoned land",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-planning",
+   "group": "03 On the model: layers",
+   "label": "Planning permissions",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-newhomes",
+   "group": "03 On the model: layers",
+   "label": "New homes sold",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-scheme",
+   "group": "03 On the model: layers",
+   "label": "Proposed river crossing",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-power",
+   "group": "03 On the model: layers",
+   "label": "Electricity",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-niah",
+   "group": "03 On the model: layers",
+   "label": "Architectural heritage",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-mon",
+   "group": "03 On the model: layers",
+   "label": "Recorded monuments",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-nature",
+   "group": "03 On the model: layers",
+   "label": "Protected nature sites",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-relief",
+   "group": "03 On the model: layers",
+   "label": "Shaded relief",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "layer-grid",
+   "group": "03 On the model: layers",
+   "label": "Tile grid",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
+   "id": "story",
+   "group": "Kiosk behaviour",
+   "label": "Story when nobody is using the kiosk",
+   "on": true,
+   "from": "",
+   "note": "",
+   "groupNote": "The attract loop. Steps that need a source or layer that is off are skipped."
+  },
+  {
+   "id": "page-model",
+   "group": "Website pages",
+   "label": "Make a model (model.html)",
+   "on": true,
+   "from": "",
+   "note": "",
+   "pages": [
+    "model.html"
+   ],
+   "groupNote": "Pages of the public website. The home page, the kiosk and the projector windows always stay open."
+  },
+  {
+   "id": "page-data",
+   "group": "Website pages",
+   "label": "Sources and data (data.html)",
+   "on": true,
+   "from": "",
+   "note": "",
+   "pages": [
+    "data.html"
+   ]
+  }
+ ],
+ "stages": [
+  {
+   "name": "Everything on (set-up and testing)",
+   "open": [
+    "tab-water",
+    "tab-ask",
+    "tab-layers",
+    "tab-about",
+    "src-sea",
+    "src-lake",
+    "src-opw",
+    "src-coast",
+    "water-planning",
+    "ask-water",
+    "ask-plan",
+    "ask-town",
+    "ask-build",
+    "layer-water",
+    "layer-shore",
+    "layer-opw",
+    "layer-sewer",
+    "layer-watermains",
+    "layer-roads",
+    "layer-buses",
+    "layer-traffic",
+    "layer-cycle",
+    "layer-areas",
+    "layer-zoning",
+    "layer-land",
+    "layer-planning",
+    "layer-newhomes",
+    "layer-scheme",
+    "layer-power",
+    "layer-niah",
+    "layer-mon",
+    "layer-nature",
+    "layer-relief",
+    "layer-grid",
+    "story",
+    "page-model",
+    "page-data"
+   ]
+  },
+  {
+   "name": "Water only (example)",
+   "open": [
+    "tab-water",
+    "src-sea",
+    "src-lake",
+    "src-opw",
+    "src-coast",
+    "water-planning",
+    "tab-about",
+    "story",
+    "page-data"
+   ]
+  }
+ ]
+}
