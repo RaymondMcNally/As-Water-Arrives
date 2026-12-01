@@ -202,3 +202,9 @@ button, select, input { font: inherit; color: inherit }
 .k-tidehead output { font: 600 22px var(--f-mono); color: var(--water) }
 .k-tidechart svg { width: 100%; height: auto; display: block; margin: 4px 0; font-family: var(--f-mono) }
 .k-tide .k-small { margin: 4px 0 10px }
+
+/* how Sligo travels (EIE): mode-share bars in 03 On the model */
+.k-eie { display: grid; grid-template-columns: 64px 1fr 66px; align-items: center; gap: 8px; font-size: 14px; margin: 5px 0 }
+.k-eie i { display: block; height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden }
+.k-eie b { display: block; height: 100% }
+.k-eie em { font: 500 13px var(--f-mono); font-style: normal; color: var(--dim); text-align: right }
