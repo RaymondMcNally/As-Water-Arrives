@@ -30,6 +30,7 @@
   const LAYERS = [
     { id: 'roads', n: 'Roads', s: 'Cut into the model', col: '#ffffff', on: true },
     { id: 'water', n: 'Water today', s: 'River, harbour, bay, lake', col: C.water, on: true },
+    { id: 'tide', n: 'The sea now', s: 'Live tide at Rosses Point', col: '#4fc3f7', on: false },
     { id: 'areas', n: 'Census areas', s: 'Coloured by the indicator below', col: '#3fb0c4', on: false },
     { id: 'zoning', n: 'Zoning', s: 'Development plan', col: '#c88bd0', on: false },
     { id: 'mon', n: 'Recorded monuments', s: 'National Monuments Service', col: '#62d39a', on: false },
@@ -41,7 +42,7 @@
     { id: 'traffic', n: 'Traffic', s: 'Main roads, typical for the time of day', col: '#e53935', on: false }
   ];
   const DEF = () => ({ tab: 'water', src: SRC0[0], level: 3.0, ...SRC0[1], flood: WATER_ON(), preset: -1, query: null, layers: Object.fromEntries(LAYERS.map(l => [l.id, l.on])), areaKey: 'pct_ber_e_to_g', busFast: false, rp: 100, fut: 'now', planY: 2026, planOnly: false, solo: true });
-  let K = DEF(), touched = false, lastTouch = Date.now();
+  let K = DEF(), touched = false, lastTouch = Date.now(), TD = { ok: false };   // TD: the sea now (live tide)
   let litB = new Set(), litA = new Set(), litP = [], planWaterOn = true, lastPQ = null, ready = false, lastL = [], lastQ = null, lastLayer = null;
   const screens = new Set();                                // story screens open (screen.html on the large monitor)
   const P = bus(m => { if (ready) onMsg(m); });
@@ -269,6 +270,8 @@
   let dashI = 0;
   setInterval(() => { dashI = (dashI + 1) % DASH.length; Object.values(UT).forEach(u => { if (K.layers[u.id]) map.setPaintProperty(u.id + '-flow', 'line-dasharray', DASH[dashI]); }); }, 90);
   map.addLayer({ id: 'out', type: 'fill', source: 'out', paint: { 'fill-color': '#050d10', 'fill-opacity': .9 } });
+  map.addSource('tide', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: fromITM(...AW.tide.LABEL_AT) } } });
+  map.addLayer({ id: 'tide', type: 'circle', source: 'tide', layout: { visibility: 'none' }, paint: { 'circle-radius': 9, 'circle-color': '#4fc3f7', 'circle-stroke-color': '#e8f4f8', 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'ring', type: 'line', source: 'ring', paint: { 'line-color': '#f0a54a', 'line-width': 1.6, 'line-dasharray': [3, 2] } });
 
   // ---------------------------------------------------------------- live OPW water levels (if the browser can reach them)
@@ -286,6 +289,21 @@
       $('#gauge').hidden = false;
     } catch (e) { /* the feed may not allow browser access: the panel stays hidden */ }
   })();
+
+  // ---------------------------------------------------------------- the sea now: live tide at Rosses Point (Marine Institute)
+  const tideLite = () => TD.ok ? { v: TD.v, t: TD.t, src: TD.src, trend: TD.trend, surge: TD.surge, next: TD.next.slice(0, 2), at: AW.tide.LABEL_AT } : null;
+  function tideShow() {
+    const on = TD.ok && open('layer-tide');
+    $('#tidePill').hidden = !on; $('#tideCard').hidden = !on;
+    if (!on) return;
+    const ar = TD.trend > 0 ? '▲' : TD.trend < 0 ? '▼' : '', nx = TD.next.find(x => x.k === 'high');
+    $('#tidePill').innerHTML = `SEA NOW · Rosses Point <b>${fmtN(TD.v, 2)} m OD ${ar}</b>${nx ? ` · high ${fmtN(nx.v, 1)} m at ${AW.tide.hm(nx.t)}` : ''}${TD.src === 'predicted' ? ' · predicted' : ''}`;
+    $('#tideV').textContent = `${fmtN(TD.v, 2)} m OD ${ar}`;
+    $('#tideChart').innerHTML = AW.tide.svg(TD);
+    $('#tideTxt').textContent = AW.tide.words(TD) + ` A once-a-century storm tide today would be ${fmtN(TD.storm - TD.v, 1)} m higher than this.` + (TD.surge != null && Math.abs(TD.surge) >= .15 ? ` Wind and air pressure have the sea ${fmtN(Math.abs(TD.surge), 2)} m ${TD.surge > 0 ? 'above' : 'below'} the predicted tide.` : '');
+  }
+  $('#tideCmp').onclick = () => { touch(); K.layers.tide = true; K.src = 'coast'; K.level = 0; K.rp = 100; lastLayer = 'tide'; syncTiles(); water(true); };
+  if (open('layer-tide')) AW.tide.start(T => { const was = TD.ok; TD = T; tideShow(); if (ready && (K.layers.tide || was !== TD.ok)) { sendState(); if (K.layers.tide) screenSoon(); } });
 
   // ---------------------------------------------------------------- what's lit: buildings, areas, flood
   function setLit(tgt, ids) {
@@ -308,7 +326,7 @@
   const floodName = () => K.src === 'opw' ? `OPW river flood map, ${FUTNAME[K.fut]}: ${OPWNAME[K.level]}` : K.src === 'coast' ? (K.level ? `OPW sea, ${RISENAME[K.level]} (+${fmtN(K.level, 1)} m): a 1-in-${K.rp}-year flood` : `OPW sea today: a 1-in-${K.rp}-year flood`) : `${K.src === 'sea' ? 'Sea' : 'Lough Gill'} at ${fmtN(K.level, 1)} m OD`;
   function showLayers() {
     const vis = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-    vis('roads', K.layers.roads); vis('water', K.layers.water); vis('zoning', K.layers.zoning); vis('mon', K.layers.mon);
+    vis('roads', K.layers.roads); vis('water', K.layers.water); vis('tide', !!K.layers.tide && TD.ok); vis('zoning', K.layers.zoning); vis('mon', K.layers.mon);
     vis('scheme', K.layers.scheme); vis('opw', K.layers.opw); vis('tiles', K.layers.grid); vis('hs', true); map.setPaintProperty('hs', 'raster-opacity', K.layers.relief ? .8 : .45);
     vis('area-fill', K.layers.areas); trafficTick(); Object.values(UT).forEach(u => { vis(u.id, K.layers[u.id]); vis(u.id + '-flow', K.layers[u.id]); if (map.getLayer(u.id + '-out')) vis(u.id + '-out', K.layers[u.id]); if (map.getLayer(u.id + '-plant')) vis(u.id + '-plant', K.layers[u.id]); ['-zone', '-zone-l', '-tank'].forEach(x => { if (map.getLayer(u.id + x)) vis(u.id + x, K.layers[u.id]); }); }); if (CY) { vis('cycle', K.layers.cycle); vis('cycle-park', K.layers.cycle); } planShow(); if (PW) ['power', 'power-cov', 'power-l', 'power-s'].forEach(id => vis(id, K.layers.power)); if (NH) ['niah', 'niah-pt'].forEach(id => vis(id, K.layers.niah)); if (NA) ['nature-sac', 'nature-sac-l', 'nature-spa', 'nature-nha'].forEach(id => vis(id, K.layers.nature)); if (SH) ['shore', 'shore-l', 'shore-l37'].forEach(id => vis(id, K.layers.shore)); if (RG) ['rzlt', 'vacant', 'vacant-l'].forEach(id => vis(id, K.layers.land)); if (NW) vis('newhomes', K.layers.newhomes); vis('bus', K.layers.buses); vis('bus-lines', K.layers.buses); $('#busCtl').hidden = !K.layers.buses && !K.layers.traffic; busTick();
     if (K.layers.areas) { const cm = areaColours(D.A, K.areaKey), pairs = []; D.A.forEach(a => { const c = cm.get(a.properties[K.areaKey]); if (c) pairs.push(a.properties.sa_pub2022, c); });
@@ -319,6 +337,7 @@
     const L = [];
     if (K.flood) L.push([srcCol(), floodName()]);
     if (K.layers.opw) [10, 5, 1].forEach(a => L.push([C.opwBands[a], 'OPW flood map, ' + OPWNAME[a]]));
+    if (K.layers.tide) L.push(['#4fc3f7', TD.ok ? `The sea now at Rosses Point: ${fmtN(TD.v, 2)} m OD${TD.src === 'predicted' ? ' (predicted)' : ''}` : 'The sea now: the live tide cannot be reached']);
     if (litB.size) L.push([C.match, K.flood && !K.query ? (K.src === 'opw' || K.src === 'coast' ? 'Buildings in the flood zone' : 'Buildings the water reaches') : 'Answer to your question']);
     if (litA.size) L.push([C.match, 'Census areas that match']);
     if (litP.length) L.push([AW.PLW_LIT, K.query && K.query.tgt === 'p' ? `${K.query.label} (${fmtN(litP.length)})` : `Planning applications since ${PWD.first} that this water reaches (${fmtN(litP.length)})`]);
@@ -536,7 +555,7 @@
 
   // ---------------------------------------------------------------- 03 layers
   // grouped, and by default one layer at a time over the roads and water, so the white model never turns to noise
-  const GROUPS = [['Water and drainage', ['water', 'shore', 'opw', 'sewer', 'watermains']], ['Getting around', ['roads', 'buses', 'traffic', 'cycle']],
+  const GROUPS = [['Water and drainage', ['water', 'tide', 'shore', 'opw', 'sewer', 'watermains']], ['Getting around', ['roads', 'buses', 'traffic', 'cycle']],
     ['Town and growth', ['areas', 'zoning', 'land', 'planning', 'newhomes', 'scheme']], ['Energy', ['power']], ['Heritage and nature', ['niah', 'mon', 'nature']], ['The model', ['relief', 'grid']]];
   const BASE = new Set(['roads', 'water']);
   const placed = new Set(GROUPS.flatMap(g => g[1]));
@@ -682,7 +701,7 @@
   // ---------------------------------------------------------------- the projector
   function sendState() {
     touched = true; screenSoon();
-    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly } });
+    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null } });
   }
   function onMsg(m) {
     if (m.t === 'hello' && m.who === 'out') { outs.add(m.i || 0); link(); sendState(); }
@@ -749,6 +768,8 @@
   function noWater(ids) { only(ids); water(false); showLayers(); sendState(); }
   const listNames = (a, n) => a.length <= n ? a.join(' and ').replace(/ and (?=.* and )/g, ', ') : a.slice(0, n).join(', ') + ' and others';
   const STEPS = [
+    open('layer-tide') && (() => { if (!TD.ok) return null; only(['tide']); water(false); showLayers(); sendState();
+      return ['The sea right now', AW.tide.words(TD) + ` Next: a storm tide ${fmtN(TD.storm - TD.v, 1)} m higher than this.`]; }),
     open('src-coast') && (() => { const s = seaAt(0, 100); return ['Today', `A storm tide that comes once a century already reaches ${fmtN(s.count)} buildings in Sligo, along the quays and the river.`]; }),
     open('src-coast') && (() => { const s = seaAt(0.5, 100); return ['About 2100: the sea 0.5 m higher', `The same storm then reaches ${fmtN(s.count)} buildings.`]; }),
     open('src-coast') && (() => { const s = seaAt(1, 100); return ['About 2100: the sea 1 m higher', `${fmtN(s.count)} buildings and ${fmtN(s.homes)} homes are in the flood zone.`]; }),
@@ -766,7 +787,8 @@
     () => { only([]); Object.assign(K, { src: SRC0[0], ...SRC0[1] }); water(WATER_ON()); return ['As Water Arrives', 'Touch the screen to raise the water yourself, and ask the town your own questions.']; }
   ].filter(Boolean);
   function storyShow() {
-    const [h, t] = STEPS[story.i](); tab('water'); homeView();
+    let r = STEPS[story.i](); for (let n = 0; !r && n < STEPS.length; n++) { story.i = (story.i + 1) % STEPS.length; r = STEPS[story.i](); }
+    const [h, t] = r; tab('water'); homeView();
     $('#storyH').textContent = h; $('#storyT').textContent = t; story.h = h; story.text = t; screenSoon();
     $('#storyDots').innerHTML = STEPS.map((_, j) => `<i${j === story.i ? ' class="on"' : ''}></i>`).join('');
     $('#story').classList.remove('fade'); void $('#story').offsetWidth; $('#story').classList.add('fade');
@@ -854,6 +876,11 @@
     power: () => { const sub = PW.pts.filter(p => p.k === 'sub' || p.k === 'tx');
       return { h: 'Electricity', text: 'Lines, substations and transformers from OpenStreetMap and Tailte Éireann mapping. A flooded substation cuts the power to streets well beyond the water, including to pumps, phones and lifts.',
         stats: [st(sub.length, 'substations and transformers'), st(sub.filter(p => p.fz).length, 'in today\'s 1-in-100-year flood zone', 1), st(sub.filter(p => p.fz1).length, 'with the sea 1 m higher', 1)] }; },
+    tide: () => !TD.ok ? { h: 'The sea now', text: 'The live tide from Rosses Point cannot be reached at the moment.' } : { h: 'The sea now',
+      text: AW.tide.words(TD) + ` Every level on this model is measured from the same datum, so the gap to a storm is real: a once-a-century storm tide today stands at about ${fmtN(TD.storm, 1)} m, ${fmtN(TD.storm - TD.v, 1)} m above the sea now.`,
+      stats: [st(fmtN(TD.v, 2) + ' m', `OD at Rosses Point, ${TD.src === 'observed' ? 'measured' : 'predicted'} at ${AW.tide.hm(TD.t)}`, 1), ...TD.next.slice(0, 2).map(x => st(fmtN(x.v, 2) + ' m', `${x.k} tide at ${AW.tide.hm(x.t)}`)),
+        TD.surge != null ? st((TD.surge > 0 ? '+' : '') + fmtN(TD.surge, 2) + ' m', 'surge: measured minus predicted') : st(fmtN(TD.storm - TD.v, 1) + ' m', 'below a once-a-century storm tide')],
+      chart: { title: 'The tide at Rosses Point, m OD: 24 hours back, 24 hours ahead', svg: AW.tide.svg(TD, { w: 1000, h: 260, big: true }) } },
     cycle: () => ({ h: 'Cycle routes', text: 'Cycle tracks, shared paths and painted lanes from OpenStreetMap. Many of the best routes follow the river and the shore, the same flat land the water reaches first.',
       stats: Object.entries(AW.CYCLE).filter(([k]) => CY.km[k]).map(([k, [, n]]) => st(fmtN(CY.km[k], 1) + ' km', n)).concat([st(CY.parking.length, 'bike parking places')]).slice(0, 4) })
   };

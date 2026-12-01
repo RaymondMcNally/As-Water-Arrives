@@ -63,6 +63,7 @@
 
   function chart(c) {
     const el = $('#chart');
+    if (c && c.svg) { el.hidden = false; el.innerHTML = `<h2>${esc(c.title)}</h2>${c.svg}`; return; }   // a ready-drawn chart (the tide)
     if (!c || !c.bars || c.bars.length < 2) { el.hidden = true; return; }
     el.hidden = false;
     const n = c.bars.length, W = 1000, H = 240, top = 34, base = H - 36, max = Math.max(1, ...c.bars.map(b => b[1]));

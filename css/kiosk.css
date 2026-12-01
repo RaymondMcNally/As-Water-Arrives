@@ -195,3 +195,10 @@ button, select, input { font: inherit; color: inherit }
 .k-accrow input { width: 22px; height: 22px; accent-color: var(--acc) }
 .k-accrow em { font-style: normal; font: 500 11px var(--f-mono); color: var(--acc); text-transform: uppercase; letter-spacing: .06em }
 .k-accpar span { color: var(--faint) }
+
+/* the sea now: live tide card (01) and header pill */
+.k-tide { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; margin: 0 0 14px; background: rgba(79,195,247,.05) }
+.k-tidehead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
+.k-tidehead output { font: 600 22px var(--f-mono); color: var(--water) }
+.k-tidechart svg { width: 100%; height: auto; display: block; margin: 4px 0; font-family: var(--f-mono) }
+.k-tide .k-small { margin: 4px 0 10px }

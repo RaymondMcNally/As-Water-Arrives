@@ -55,7 +55,7 @@
     rigs: {},                               // per set-up: [{ h, nx, ny, pins }] lens height (mm), lens offset from Lady Erin (mm, +east/+north), pins (screen 0–1)
     base: 9, datum: -3, vex: 1,             // how the tiles were printed: base slab (mm), datum (m OD) and ground exaggeration
     cal: false, test: false, follow: true, bright: 1,
-    layers: { roads: true, water: true, areas: false, zoning: false, mon: false, scheme: false, relief: false, grid: false, opw: false, buses: false, traffic: false, sewer: false, watermains: false, cycle: false, planning: false, nature: false, power: false, niah: false, shore: false, land: false, newhomes: false },
+    layers: { roads: true, water: true, tide: false, areas: false, zoning: false, mon: false, scheme: false, relief: false, grid: false, opw: false, buses: false, traffic: false, sewer: false, watermains: false, cycle: false, planning: false, nature: false, power: false, niah: false, shore: false, land: false, newhomes: false },
     kiosk: null                             // last state from the kiosk
   };
   let edit = 0;                             // the projector the control page is calibrating
@@ -210,6 +210,22 @@
       }
       if (L.scheme) fill(SCH, Q.C.scheme);
       if (L.mon) { tx.fillStyle = '#62d39a'; MON.forEach(g => { const [x, y] = P(...g.coordinates); tx.beginPath(); tx.arc(x, y, 12 * k, 0, 7); tx.fill(); }); }
+      const td = L.tide && ks && ks.tide;
+      if (td) {                                                         // the sea now: a label in the harbour; a spring tide over 2 m also lights the sea it reaches
+        const lv = F.filter(x => x.p.src === 'sea' && x.p.level <= td.v).sort((a, b) => b.p.level - a.p.level)[0];
+        if (lv && !(ks.flood)) fill(lv.g, '#3fa9f5', .9);
+        const [ax, ay] = P(...td.at), f = n => `600 ${Math.round(n * k)}px "IBM Plex Mono", Menlo, monospace`;
+        const ar = td.trend > 0 ? ' ▲' : td.trend < 0 ? ' ▼' : '', nx = (td.next || []).find(x => x.k === 'high');
+        const L1 = 'SEA NOW' + (td.src === 'predicted' ? ' (PREDICTED)' : ''), L2 = fmtN(td.v, 2) + ' m OD' + ar, L3 = nx ? `high ${fmtN(nx.v, 1)} m at ${new Date(nx.t).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}` : 'Rosses Point gauge';
+        tx.font = f(100); const w = Math.max(tx.measureText(L2).width, 380 * k) + 90 * k, h = 300 * k;
+        tx.fillStyle = 'rgba(0,0,0,.85)'; tx.beginPath(); tx.roundRect ? tx.roundRect(ax - w / 2, ay - h / 2, w, h, 30 * k) : tx.rect(ax - w / 2, ay - h / 2, w, h); tx.fill();
+        tx.strokeStyle = '#4fc3f7'; tx.lineWidth = 6 * k; tx.stroke();
+        tx.textAlign = 'center'; tx.textBaseline = 'middle';
+        tx.fillStyle = '#4fc3f7'; tx.font = f(52); tx.fillText(L1, ax, ay - 95 * k);
+        tx.fillStyle = '#ffffff'; tx.font = f(100); tx.fillText(L2, ax, ay + 5 * k);
+        tx.fillStyle = '#bfe6f5'; tx.font = f(46); tx.fillText(L3, ax, ay + 100 * k);
+        tx.textAlign = 'start'; tx.textBaseline = 'alphabetic';
+      }
       if (L.grid || S.cal) { tx.strokeStyle = S.cal ? '#ff9a00' : '#f0a54a'; tx.lineWidth = 3; MJ.tiles.forEach(t => { const [x, y] = P(t.x0, t.y0 + 575); tx.strokeRect(x, y, 575 * k, 575 * k); }); }
     }
     if (!S.test && ks && ks.plan && ks.plan.length && PWD) ks.plan.forEach(i => {   // planning sites lit by the kiosk, on top of everything

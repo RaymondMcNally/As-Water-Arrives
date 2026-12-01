@@ -19,6 +19,7 @@
       <span>Sligo, one Irish mile from Lady Erin · 1:2500</span>
     </div>
     <div class="k-gauge" id="gauge" hidden></div>
+    <div class="k-gauge k-tidepill" id="tidePill" hidden></div>
     <div class="k-org">A-IARG 2027 · ATU Sligo · 11–12 March 2027</div>
   </header>
 
@@ -41,6 +42,12 @@
       <!-- 01 water -->
       <section class="k-pane" id="pWater">
         <p class="k-lede">Choose where the water comes from, then raise it, or look at the OPW's own river flood maps. The model lights up where it would reach, and the buildings it touches turn amber.</p>
+        <div class="k-tide" id="tideCard" hidden>
+          <div class="k-tidehead"><span class="k-lab">The sea now · Rosses Point</span><output id="tideV"></output></div>
+          <div class="k-tidechart" id="tideChart"></div>
+          <p class="k-small" id="tideTxt"></p>
+          <button type="button" class="k-btn k-btn-sm k-btn-acc" id="tideCmp">Compare with a once-a-century storm tide</button>
+        </div>
         <div class="k-seg" role="group" aria-label="Where the water comes from">
           <button type="button" id="srcSea" aria-pressed="true"><b>From the sea</b><small>Sligo Bay and the harbour</small></button>
           <button type="button" id="srcLake" aria-pressed="false"><b>From Lough Gill</b><small>The lake and the river above Hyde Bridge</small></button>
@@ -119,6 +126,8 @@
         <p>Its ground comes from a 2006 survey of the town and the OPW's 2011 lidar. The 11,914 buildings come from Tailte Éireann footprints and heights; roads and water from OpenStreetMap. A projector above the table lays live data over it.</p>
         <h3>The water scenarios</h3>
         <p>"Water arrives" spreads water over the ground from the sea or from Lough Gill and shows everything below the chosen level that it can reach. It is a simple illustration, not a flood forecast: it ignores tides, defences, drainage and how long a flood lasts. </p>
+        <h3>The sea now</h3>
+        <p>"The sea now" is the live tide at the Marine Institute's gauge at Rosses Point, at the mouth of Sligo harbour, updated every few minutes, with the Marine Institute's prediction for the same gauge. Both are in metres above Ordnance Datum (Malin Head), like every level on this model. The difference between the measured and the predicted tide is the surge that wind and air pressure add. An everyday tide hardly changes the model: the lidar already shows the harbour full. What matters is the gap between today's sea and a storm tide.</p>
         <h3>The OPW flood maps</h3>
         <p>"Sea-level rise" shows the OPW's national coastal flood maps (2021): today's sea, then the sea about 2100 at 0.5, 1.0, 1.5 or 2.0 m higher, with a storm tide (a high tide plus a storm surge) that comes once in 2, 20 or 100 years on average. Even the 1-in-2-year level is a storm, not an everyday tide. The river maps also have mid-range and high-end futures, with more water in the Garavogue.</p>
         <p>"OPW flood maps" shows the Office of Public Works' river flood extents for Sligo from floodinfo.ie: the land with a 10%, 5% or 1% chance of flooding from the river in any one year. They are indicative maps; floodinfo.ie has the official versions and their conditions of use.</p>
@@ -139,7 +148,7 @@
         <h3>Building and the water</h3>
         <p>"Building and the water" and the counts under "Water arrives" use every planning application made inside the circle since 2017, granted or not: 737 of them. Each description was read and sorted by type, and each site checked against the same flood maps shown here. A site counts if its boundary meets the water; applicants' names and addresses are left out. An application is not a building: some are refused, withdrawn or never built.</p>
         <h3>Credits</h3>
-        <p class="k-small">Model and website by R McNally, ATU Sligo Department of Architecture, for the 16th A-IARG conference, "As Water Arrives: Architecture and Change". Data: CSO Census 2022, National Inventory of Architectural Heritage, Tailte Éireann PRIME2 mapping, OpenStreetMap electricity, NPWS protected sites, Ordnance Survey historic mapping (shoreline, © Tailte Éireann), Property Price Register (PSRA, new dwellings), Sligo County Council Vacant Sites Register, Residential Zoned Land Tax map 2026 (Department of Housing, CC BY 4.0), Sligo County Council planning applications (Department of Housing), OpenStreetMap cycle routes, Bus Éireann timetable (NTA), typical traffic modelled from OpenStreetMap road classes, SEAI BER, GeoDirectory, Sligo &amp; Environs Development Plan, OPW lidar and water levels (CC BY 4.0), © OpenStreetMap contributors, Tailte Éireann. Deprivation scores are reconstructed from the Pobal HP method and are not official.</p>
+        <p class="k-small">Model and website by R McNally, ATU Sligo Department of Architecture, for the 16th A-IARG conference, "As Water Arrives: Architecture and Change". Data: CSO Census 2022, National Inventory of Architectural Heritage, Tailte Éireann PRIME2 mapping, OpenStreetMap electricity, NPWS protected sites, Ordnance Survey historic mapping (shoreline, © Tailte Éireann), Property Price Register (PSRA, new dwellings), Sligo County Council Vacant Sites Register, Residential Zoned Land Tax map 2026 (Department of Housing, CC BY 4.0), Sligo County Council planning applications (Department of Housing), OpenStreetMap cycle routes, Bus Éireann timetable (NTA), typical traffic modelled from OpenStreetMap road classes, SEAI BER, GeoDirectory, Sligo &amp; Environs Development Plan, OPW lidar and water levels (CC BY 4.0), Marine Institute tide gauge and tide predictions (CC BY 4.0), © OpenStreetMap contributors, Tailte Éireann. Deprivation scores are reconstructed from the Pobal HP method and are not official.</p>
       </section>
     </div>
   </main>
@@ -203,6 +212,7 @@
 <script src="js/traffic.js"></script>
 <script src="js/typical.js"></script>
 <script src="js/trafficrec.js"></script>
+<script src="js/tide.js"></script>
 <script src="js/access.js"></script>
 <script src="js/kiosk.js"></script>
 </body>
