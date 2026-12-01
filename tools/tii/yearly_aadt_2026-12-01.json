@@ -1,0 +1,248 @@
+{
+ "1041": [
+  {
+   "year": 2013,
+   "aadt": 19764,
+   "hgvPml": 34,
+   "coverage": 0.836,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2014,
+   "aadt": 19927,
+   "hgvPml": 33,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2015,
+   "aadt": 20493,
+   "hgvPml": 33,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2016,
+   "aadt": 20864,
+   "hgvPml": 33,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2017,
+   "aadt": 19966,
+   "hgvPml": 32,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2018,
+   "aadt": 21771,
+   "hgvPml": 37,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2019,
+   "aadt": 22573,
+   "hgvPml": 38,
+   "coverage": 0.909,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2020,
+   "aadt": 17126,
+   "hgvPml": 47,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2021,
+   "aadt": 19302,
+   "hgvPml": 43,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2022,
+   "aadt": 22262,
+   "hgvPml": 38,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2023,
+   "aadt": 23672,
+   "hgvPml": 37,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2024,
+   "aadt": 24525,
+   "hgvPml": 38,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2025,
+   "aadt": 25441,
+   "hgvPml": 35,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2026,
+   "aadt": 26127,
+   "hgvPml": 34,
+   "coverage": 0.917,
+   "aadtMethod": "weekday5Plus2"
+  }
+ ],
+ "1169": [
+  {
+   "year": 2019,
+   "aadt": 3891,
+   "hgvPml": 35,
+   "coverage": 0.864,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2020,
+   "aadt": 3174,
+   "hgvPml": 36,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2021,
+   "aadt": 2721,
+   "hgvPml": 30,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  }
+ ],
+ "1168": [
+  {
+   "year": 2024,
+   "aadt": 2980,
+   "hgvPml": 33,
+   "coverage": 0.13,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2025,
+   "aadt": 3356,
+   "hgvPml": 35,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2026,
+   "aadt": 3507,
+   "hgvPml": 36,
+   "coverage": 0.917,
+   "aadtMethod": "weekday5Plus2"
+  }
+ ],
+ "20153": [
+  {
+   "year": 2013,
+   "aadt": 6986,
+   "hgvPml": 51,
+   "coverage": 0.803,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2014,
+   "aadt": 6985,
+   "hgvPml": 51,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2015,
+   "aadt": 7215,
+   "hgvPml": 53,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2016,
+   "aadt": 7459,
+   "hgvPml": 53,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2017,
+   "aadt": 7670,
+   "hgvPml": 52,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2018,
+   "aadt": 7834,
+   "hgvPml": 50,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2019,
+   "aadt": 8017,
+   "hgvPml": 45,
+   "coverage": 0.953,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2020,
+   "aadt": 5907,
+   "hgvPml": 60,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2021,
+   "aadt": 5453,
+   "hgvPml": 55,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2022,
+   "aadt": 7946,
+   "hgvPml": 45,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2023,
+   "aadt": 8411,
+   "hgvPml": 45,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2024,
+   "aadt": 8710,
+   "hgvPml": 47,
+   "coverage": 1,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2025,
+   "aadt": 8960,
+   "hgvPml": 45,
+   "coverage": 0.997,
+   "aadtMethod": "weekday5Plus2"
+  },
+  {
+   "year": 2026,
+   "aadt": 9145,
+   "hgvPml": 45,
+   "coverage": 0.917,
+   "aadtMethod": "weekday5Plus2"
+  }
+ ]
+}
