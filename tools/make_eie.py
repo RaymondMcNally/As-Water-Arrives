@@ -2,7 +2,7 @@
 
 Input: the EIE transportation CSV export for Sligo (mode, travel_bounds, trips, full/gpc distance km, full/gpc CO2e t, year).
 Run: python make_eie.py sligo-transportation.csv <site dir>
-EIE models trips from aggregated, anonymised Google location data, per year, for Google's own Sligo boundary (not the
+EIE models trips from aggregated, anonymised Google location data, per year, for the whole of County Sligo (not the
 model's circle). travel_bounds: IN-BOUNDARY (start and end inside), INBOUND (start outside, end inside), OUTBOUND, TOTAL.
 GPC columns follow the Global Protocol for Community-Scale GHG inventories: half of each cross-boundary trip's distance
 and emissions is counted to the city. Walking, cycling and rail are zero-emission in EIE.
@@ -18,7 +18,7 @@ for r in rows:
         "co2": round(float(r["full_co2e_tons"]), 1), "gpc_co2": round(float(r["gpc_co2e_tons"]), 1)}
 years = sorted({int(r["year"]) for r in rows})
 doc = {"source": "Google Environmental Insights Explorer (EIE), transportation, Sligo", "years": years, "latest": years[-1],
-       "note": "Modelled from aggregated, anonymised location data for Google's Sligo boundary. Some modes are missing in some years.",
+       "note": "Modelled from aggregated, anonymised location data for County Sligo (the whole county). Some modes are missing in some years.",
        "modes": out}
 path = os.path.join(site, "data", "eie.json")
 json.dump(doc, open(path, "w"), separators=(",", ":"))
