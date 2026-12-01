@@ -112,5 +112,13 @@
       "caption": "",
       "credit": ""
     }
+  },
+  "ask": {
+    "model": "claude-haiku-5-5",
+    "maxChars": 200,
+    "perMinute": 8,
+    "perDay": 1500,
+    "logQuestions": false,
+    "speakAnswers": true
   }
 }

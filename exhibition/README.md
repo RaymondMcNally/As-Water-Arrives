@@ -83,3 +83,20 @@ Open it from the staff panel (**Open the story screen**), drag it to the monitor
 - **03 On the model:** roads, water today, census areas coloured by any indicator, zoning, monuments, the proposed Garavogue crossing, shaded relief and the tile grid.
 
 Live OPW water levels appear in the kiosk header when the browser can reach waterlevel.ie. If not, the panel stays hidden.
+
+## Ask the model (typed and spoken questions)
+
+Visitors can type or speak a question in "Ask the town". It needs the site to run from the exhibition computer, not GitHub Pages:
+
+1. Get an API key from the Claude Console (console.anthropic.com), on an account with a monthly spend limit set.
+2. Save the key as `exhibition/anthropic_key.txt` (one line). Git ignores this file; never put the key anywhere else.
+3. Start the exhibition with the start script as usual: `LOCAL=1` (the default) starts `exhibition/ask_server.py` and opens everything from http://localhost:8000.
+4. The kiosk shows the "Ask the model" box only when the server is running and has a key. Without them it hides, and the presets work as before.
+
+How it works: the server sends the question to Claude Haiku (`claude-haiku-5-5`), which can only reply with a plan in the site's query language (find buildings or census areas, show a water scenario, switch on a layer, or say it can't). The kiosk checks the plan and runs it on the site's own data, so the numbers never come from the AI. Spoken questions use Chrome's speech recognition (Google), so they need the internet; answers are read aloud with the computer's voice.
+
+Limits, in `config.json` → `"ask"`: `perMinute` (8), `perDay` (1,500), `maxChars` (200), `speakAnswers`, and `logQuestions` (off: when on, questions are written to `exhibition/ask_log.csv` on this computer). Repeated questions are answered from `exhibition/ask_cache.json` without calling the API. At Haiku 5.5 prices a question costs about $0.0002.
+
+Note: the projector calibration and the TomTom key are kept per web address, so calibrate once again after switching to http://localhost:8000.
+
+Testing without a key: `ASK_MOCK=1 python3 exhibition/ask_server.py` answers a few keywords (flood, heritage, school, traffic, tide, deprived).

@@ -1,0 +1,5 @@
+# Ask the model: the API key and the local question cache and log never go in the repo
+exhibition/anthropic_key.txt
+exhibition/ask_cache.json
+exhibition/ask_log.csv
+__pycache__/
