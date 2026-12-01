@@ -70,6 +70,7 @@
   const eieCarChart = () => ({ title: 'Car trips in, into and out of County Sligo each year, millions (Google EIE)', bars: EIE.years.filter(y => eie('AUTOMOBILE', 'TOTAL', y)).map(y => [String(y), Math.round(eie('AUTOMOBILE', 'TOTAL', y).trips / 1e5) / 10, y === EIE.latest]) });
   const NH = await AW.niah(); if (NH) LAYERS.push({ id: 'niah', n: 'Architectural heritage', s: 'NIAH buildings, by rating', col: AW.NIAH.National[0], on: false });
   const PW = await AW.power(); if (PW) LAYERS.push({ id: 'power', n: 'Electricity', s: 'Lines, substations, transformers', col: AW.POWER.sub[0], on: false });
+  const AR = await AW.arrivals(); if (AR) LAYERS.push({ id: 'arrive', n: 'Arriving by road', s: 'TII counters on the N4, N15 and N16', col: AW.ARRIVE.in, on: false });
   const CY = await AW.cycling(); if (CY) LAYERS.push({ id: 'cycle', n: 'Cycle routes', s: 'Tracks, shared paths and lanes', col: AW.CYCLE.track[0], on: false });
   for (let i = LAYERS.length - 1; i >= 0; i--) if (!open('layer-' + LAYERS[i].id)) LAYERS.splice(i, 1);
   K = DEF();
@@ -123,6 +124,10 @@
   // town buses: the route lines, and a dot for each bus, moved several times a second from the timetable
   const busLines = { type: 'FeatureCollection', features: BUS.lines.map(l => ({ type: 'Feature', properties: { col: BUS.routes[l.r].col }, geometry: { type: 'LineString', coordinates: l.x.map((x, i) => fromITM(x, l.y[i])) } })) };
   map.addSource('bus-lines', { type: 'geojson', data: busLines });
+  if (AR) {                                                          // arriving by road: each counted road from the rim, width by vehicles an hour
+    map.addSource('arrive', { type: 'geojson', data: { type: 'FeatureCollection', features: AR.gates.map((g, i) => ({ type: 'Feature', id: i, properties: { w: 2 }, geometry: { type: 'LineString', coordinates: g.path.map(p => fromITM(...p)) } })) } });
+    map.addLayer({ id: 'arrive', type: 'line', source: 'arrive', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': AW.ARRIVE.in, 'line-opacity': .9, 'line-width': ['get', 'w'] } });
+  }
   map.addSource('bus', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'bus-lines', type: 'line', source: 'bus-lines', layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': 1.6, 'line-opacity': .45 } });
   map.addLayer({ id: 'bus', type: 'circle', source: 'bus', layout: { visibility: 'none' }, paint: { 'circle-radius': 5.5, 'circle-color': ['get', 'col'], 'circle-stroke-color': '#050d10', 'circle-stroke-width': 1.5 } });
@@ -338,7 +343,7 @@
     const vis = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     vis('roads', K.layers.roads); vis('water', K.layers.water); vis('tide', !!K.layers.tide && TD.ok); vis('zoning', K.layers.zoning); vis('mon', K.layers.mon);
     vis('scheme', K.layers.scheme); vis('opw', K.layers.opw); vis('tiles', K.layers.grid); vis('hs', true); map.setPaintProperty('hs', 'raster-opacity', K.layers.relief ? .8 : .45);
-    vis('area-fill', K.layers.areas); trafficTick(); Object.values(UT).forEach(u => { vis(u.id, K.layers[u.id]); vis(u.id + '-flow', K.layers[u.id]); if (map.getLayer(u.id + '-out')) vis(u.id + '-out', K.layers[u.id]); if (map.getLayer(u.id + '-plant')) vis(u.id + '-plant', K.layers[u.id]); ['-zone', '-zone-l', '-tank'].forEach(x => { if (map.getLayer(u.id + x)) vis(u.id + x, K.layers[u.id]); }); }); if (CY) { vis('cycle', K.layers.cycle); vis('cycle-park', K.layers.cycle); } planShow(); if (PW) ['power', 'power-cov', 'power-l', 'power-s'].forEach(id => vis(id, K.layers.power)); if (NH) ['niah', 'niah-pt'].forEach(id => vis(id, K.layers.niah)); if (NA) ['nature-sac', 'nature-sac-l', 'nature-spa', 'nature-nha'].forEach(id => vis(id, K.layers.nature)); if (SH) ['shore', 'shore-l', 'shore-l37'].forEach(id => vis(id, K.layers.shore)); if (RG) ['rzlt', 'vacant', 'vacant-l'].forEach(id => vis(id, K.layers.land)); if (NW) vis('newhomes', K.layers.newhomes); vis('bus', K.layers.buses); vis('bus-lines', K.layers.buses); $('#busCtl').hidden = !K.layers.buses && !K.layers.traffic; busTick(); eieShow();
+    vis('area-fill', K.layers.areas); trafficTick(); Object.values(UT).forEach(u => { vis(u.id, K.layers[u.id]); vis(u.id + '-flow', K.layers[u.id]); if (map.getLayer(u.id + '-out')) vis(u.id + '-out', K.layers[u.id]); if (map.getLayer(u.id + '-plant')) vis(u.id + '-plant', K.layers[u.id]); ['-zone', '-zone-l', '-tank'].forEach(x => { if (map.getLayer(u.id + x)) vis(u.id + x, K.layers[u.id]); }); }); if (CY) { vis('cycle', K.layers.cycle); vis('cycle-park', K.layers.cycle); } planShow(); if (PW) ['power', 'power-cov', 'power-l', 'power-s'].forEach(id => vis(id, K.layers.power)); if (NH) ['niah', 'niah-pt'].forEach(id => vis(id, K.layers.niah)); if (NA) ['nature-sac', 'nature-sac-l', 'nature-spa', 'nature-nha'].forEach(id => vis(id, K.layers.nature)); if (SH) ['shore', 'shore-l', 'shore-l37'].forEach(id => vis(id, K.layers.shore)); if (RG) ['rzlt', 'vacant', 'vacant-l'].forEach(id => vis(id, K.layers.land)); if (NW) vis('newhomes', K.layers.newhomes); vis('bus', K.layers.buses); vis('bus-lines', K.layers.buses); $('#busCtl').hidden = !K.layers.buses && !K.layers.traffic && !K.layers.arrive; if (AR) vis('arrive', K.layers.arrive); $('#arrCtl').hidden = !(AR && K.layers.arrive); arrStep = null; busTick(); eieShow();
     if (K.layers.areas) { const cm = areaColours(D.A, K.areaKey), pairs = []; D.A.forEach(a => { const c = cm.get(a.properties[K.areaKey]); if (c) pairs.push(a.properties.sa_pub2022, c); });
       map.setPaintProperty('area-fill', 'fill-color', pairs.length ? ['match', ['get', 'sa_pub2022'], ...pairs, 'rgba(0,0,0,0)'] : 'rgba(0,0,0,0)'); }
     legend();
@@ -354,6 +359,7 @@
     const L = [];
     if (K.flood) L.push([srcCol(), floodName()]);
     if (K.layers.opw) [10, 5, 1].forEach(a => L.push([C.opwBands[a], 'OPW flood map, ' + OPWNAME[a]]));
+    if (K.layers.arrive && AR) L.push([AW.ARRIVE.in, 'Vehicles arriving by road: line width and moving dots by vehicles an hour (TII counters)']);
     if (K.layers.tide) L.push(['#4fc3f7', TD.ok ? `The sea now at Rosses Point: ${fmtN(TD.v, 2)} m OD${TD.src === 'predicted' ? ' (predicted)' : ''}` : 'The sea now: the live tide cannot be reached']);
     if (litB.size) L.push([C.match, K.flood && !K.query ? (K.src === 'opw' || K.src === 'coast' ? 'Buildings in the flood zone' : 'Buildings the water reaches') : 'Answer to your question']);
     if (litA.size) L.push([C.match, 'Census areas that match']);
@@ -572,7 +578,7 @@
 
   // ---------------------------------------------------------------- 03 layers
   // grouped, and by default one layer at a time over the roads and water, so the white model never turns to noise
-  const GROUPS = [['Water and drainage', ['water', 'tide', 'shore', 'opw', 'sewer', 'watermains']], ['Getting around', ['roads', 'buses', 'traffic', 'cycle']],
+  const GROUPS = [['Water and drainage', ['water', 'tide', 'shore', 'opw', 'sewer', 'watermains']], ['Getting around', ['roads', 'arrive', 'buses', 'traffic', 'cycle']],
     ['Town and growth', ['areas', 'zoning', 'land', 'planning', 'newhomes', 'scheme']], ['Energy', ['power']], ['Heritage and nature', ['niah', 'mon', 'nature']], ['The model', ['relief', 'grid']]];
   const BASE = new Set(['roads', 'water']);
   const placed = new Set(GROUPS.flatMap(g => g[1]));
@@ -603,7 +609,18 @@
     $('#planPlay').onclick = () => { touch(); planPlay(!planTimer); };
     $('#planMode').querySelectorAll('button').forEach(b => b.onclick = () => { touch(); K.planOnly = b.dataset.v === 'only'; $('#planMode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); planShow(); sendState(); });
   }
+  let arrStep = null;
+  function arrTick() {                                       // the counted roads: widths on the kiosk map and the numbers in the panel, every 15 minutes of the clock
+    if (!AR || !K.layers.arrive) return; const c = BUS.clock(K.busFast), st = AR.step(c); if (st === arrStep) return; arrStep = st;
+    const now = AR.at(c), sum = now.reduce((t, x) => t + x.in, 0);
+    map.getSource('arrive').setData({ type: 'FeatureCollection', features: now.map(({ g, in: v }, i) => ({ type: 'Feature', id: i, properties: { w: 2 + Math.sqrt(v) / 2.2 }, geometry: { type: 'LineString', coordinates: g.path.map(p => fromITM(...p)) } })) });
+    const dn = { wk: 'weekday', sat: 'Saturday', sun: 'Sunday' }[c.day];
+    $('#arrRows').innerHTML = now.map(({ g, in: v }) => `<div class="k-arr"><b>${esc(g.id)}</b><span>${esc(g.name.replace(g.id + ' ', ''))}<small>counted ${esc(g.where)}${g.scale === 1 ? ` · ${g.year === 2019 ? '2019 counts' : ''}` : ''}</small></span><em>${fmtN(Math.round(v / 10) * 10)}<small>an hour</small></em></div>`).join('')
+      + `<div class="k-arr k-arrsum"><b></b><span>Arriving now, all three roads<small>${fmtN(AR.sumDay(c.day))} on a ${dn}; busiest hour ${(h => `${h}:00–${h + 1}:00`)(AR.byHour(c.day).indexOf(Math.max(...AR.byHour(c.day))))}</small></span><em>${fmtN(Math.round(sum / 10) * 10)}<small>an hour</small></em></div>`;
+    screenSoon();
+  }
   function busTick() {
+    arrTick();
     if (K.layers.traffic) typTick();
     if (!K.layers.buses) return;
     const c = BUS.clock(K.busFast), at = BUS.at(c), cl = $('#busClock');
@@ -801,6 +818,8 @@
       return ['The river is protected too', `The Garavogue is part of Lough Gill Special Area of Conservation. ${fmtN(n)} buildings stand within 50 m of a protected site.`]; }),
     PL && open('layer-planning') && (() => { K.planY = PL.last; K.planOnly = false; $('#planY').value = PL.last; noWater(['planning']); const g = PL.shown(PL.last, false), fz = g.filter(a => a.fz);
       return ['Sligo keeps building', `Since 2017, ${fmtN(g.length)} planning permissions for about ${fmtN(g.reduce((t, a) => t + a.h, 0))} new homes. ${fmtN(fz.length)} of the sites are in today's flood zones.`]; }),
+    AR && open('layer-arrive') && (() => { noWater(['arrive']); const wk = AR.byHour('wk'), pk = wk.indexOf(Math.max(...wk));
+      return ['Arriving by road', `On a weekday about ${fmtN(Math.round(AR.sumDay('wk') / 100) * 100)} vehicles drive into Sligo on the N4, N15 and N16, ${fmtN(Math.round(wk[pk] / 10) * 10)} of them between ${pk}:00 and ${pk + 1}:00. The N4 alone brings ${fmtN(Math.round(AR.gates[0].daily.wk.in / 100) * 100)}.`]; }),
     EIE && open('layer-traffic') && (() => { noWater(['traffic']); const c = eie('AUTOMOBILE');
       return ['How Sligo moves', `In ${EIE.latest}, ${fmtN(eiePct('AUTOMOBILE'), 0)} in every 100 trips in, into and out of County Sligo were by car and ${fmtN(eiePct('ON FOOT'), 0)} on foot; bike, bus and train together made ${fmtN(eiePct('CYCLING') + eiePct('BUS') + eiePct('RAIL'), 0)}. Cars put out about ${fmtN(Math.round(c.gpc_co2 / 1000))},000 tonnes of CO2e counted to the county: part of what is raising the sea.`]; }),
     () => { only([]); Object.assign(K, { src: SRC0[0], ...SRC0[1] }); water(WATER_ON()); return ['As Water Arrives', 'Touch the screen to raise the water yourself, and ask the town your own questions.']; }
@@ -897,6 +916,10 @@
     power: () => { const sub = PW.pts.filter(p => p.k === 'sub' || p.k === 'tx');
       return { h: 'Electricity', text: 'Lines, substations and transformers from OpenStreetMap and Tailte Éireann mapping. A flooded substation cuts the power to streets well beyond the water, including to pumps, phones and lifts.',
         stats: [st(sub.length, 'substations and transformers'), st(sub.filter(p => p.fz).length, 'in today\'s 1-in-100-year flood zone', 1), st(sub.filter(p => p.fz1).length, 'with the sea 1 m higher', 1)] }; },
+    arrive: () => { const c = BUS.clock(K.busFast), now = AR.at(c), sum = now.reduce((t, x) => t + x.in, 0), wk = AR.byHour('wk'), pk = wk.indexOf(Math.max(...wk)), n4 = AR.gates[0];
+      return { h: 'Arriving by road', text: `Traffic counted by Transport Infrastructure Ireland on the three national roads into Sligo. On a weekday about ${fmtN(Math.round(AR.sumDay('wk') / 100) * 100)} vehicles drive in on them, most between ${pk}:00 and ${pk + 1}:00. The N4 carries the most: traffic from Dublin, the N17 and the N59 joins it before the town, and it has grown from ${fmtN(n4.aadt[0][1])} vehicles a day in ${n4.aadt[0][0]} to ${fmtN(n4.aadt[n4.aadt.length - 1][1])} in ${n4.aadt[n4.aadt.length - 1][0]}, in and out.`,
+        stats: [st(fmtN(Math.round(sum / 10) * 10), `arriving an hour ${K.busFast ? 'at ' + BUS.hhmm(c.t) : 'now'}`, 1), ...now.map(({ g }) => st(fmtN(Math.round(g.daily.wk.in / 100) * 100), `in on the ${g.id} on a weekday`))],
+        chart: { title: 'Vehicles arriving each hour on a weekday, N4, N15 and N16 together (TII)', bars: wk.map((v, h) => [String(h), Math.round(v), h === now[0].hour && c.day === 'wk']) } }; },
     tide: () => !TD.ok ? { h: 'The sea now', text: 'The live tide from Rosses Point cannot be reached at the moment.' } : { h: 'The sea now',
       text: AW.tide.words(TD) + ` Every level on this model is measured from the same datum, so the gap to a storm is real: a once-a-century storm tide today stands at about ${fmtN(TD.storm, 1)} m, ${fmtN(TD.storm - TD.v, 1)} m above the sea now.`,
       stats: [st(fmtN(TD.v, 2) + ' m', `OD at Rosses Point, ${TD.src === 'observed' ? 'measured' : 'predicted'} at ${AW.tide.hm(TD.t)}`, 1), ...TD.next.slice(0, 2).map(x => st(fmtN(x.v, 2) + ' m', `${x.k} tide at ${AW.tide.hm(x.t)}`)),

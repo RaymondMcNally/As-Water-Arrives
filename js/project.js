@@ -55,7 +55,7 @@
     rigs: {},                               // per set-up: [{ h, nx, ny, pins }] lens height (mm), lens offset from Lady Erin (mm, +east/+north), pins (screen 0–1)
     base: 9, datum: -3, vex: 1,             // how the tiles were printed: base slab (mm), datum (m OD) and ground exaggeration
     cal: false, test: false, follow: true, bright: 1,
-    layers: { roads: true, water: true, tide: false, areas: false, zoning: false, mon: false, scheme: false, relief: false, grid: false, opw: false, buses: false, traffic: false, sewer: false, watermains: false, cycle: false, planning: false, nature: false, power: false, niah: false, shore: false, land: false, newhomes: false },
+    layers: { roads: true, water: true, tide: false, arrive: false, areas: false, zoning: false, mon: false, scheme: false, relief: false, grid: false, opw: false, buses: false, traffic: false, sewer: false, watermains: false, cycle: false, planning: false, nature: false, power: false, niah: false, shore: false, land: false, newhomes: false },
     kiosk: null                             // last state from the kiosk
   };
   let edit = 0;                             // the projector the control page is calibrating
@@ -86,6 +86,7 @@
   OPW.forEach(o => { o.p.fut = 'now'; F.push(o); });
   (await getJSON('data/opw_future.json').catch(() => ({ features: [] }))).features.forEach(f => F.push({ g: itm(f.geometry), p: f.properties }));
   const BUS = await AW.buses();
+  const AR = await AW.arrivals();                                    // arriving by road (TII counters), drawn with the buses' clock
   const UT = await AW.utilities();
   const CYC = await AW.cycling();
   const PLN = await AW.planning();
@@ -130,7 +131,7 @@
       if (L.opw) [1, 5, 10].forEach(a => { const o = OPW.find(x => x.p.level === a); if (o) fill(o.g, Q.C.opwBands[a], .95); });
       if (fl) { const f = F.find(x => x.p.src === fl.src && x.p.level === fl.level && (fl.src !== 'coast' || x.p.rp === fl.rp) && (fl.src !== 'opw' || (x.p.fut || 'now') === (fl.fut || 'now'))); if (f) { fill(f.g, fl.src === 'sea' ? '#3fa9f5' : fl.src === 'lake' ? '#36c6d3' : fl.src === 'coast' ? Q.C.coast : Q.C.opw, .95); tx.strokeStyle = '#d8f1ff'; tx.lineWidth = 3; tx.beginPath(); path(f.g); tx.stroke(); } }
       const trOn = L.traffic && TR && TR.ok && !(ks && ks.busFast);
-      if (L.roads) { tx.globalAlpha = L.traffic || L.cycle || L.power ? .3 : 1; tx.strokeStyle = '#ffffff'; tx.lineCap = 'round'; tx.lineJoin = 'round'; RD.forEach(r => { const w = RW[r.c]; if (!w) return; tx.lineWidth = w * k; tx.beginPath(); path(r.g); tx.stroke(); }); tx.globalAlpha = 1; }
+      if (L.roads) { tx.globalAlpha = L.traffic || L.cycle || L.power || L.arrive ? .3 : 1; tx.strokeStyle = '#ffffff'; tx.lineCap = 'round'; tx.lineJoin = 'round'; RD.forEach(r => { const w = RW[r.c]; if (!w) return; tx.lineWidth = w * k; tx.beginPath(); path(r.g); tx.stroke(); }); tx.globalAlpha = 1; }
       if (trOn) {                                                        // TomTom tiles, each placed by three of its corners
         tx.imageSmoothingEnabled = true;
         TR.tiles.forEach(t => {
@@ -210,6 +211,18 @@
       }
       if (L.scheme) fill(SCH, Q.C.scheme);
       if (L.mon) { tx.fillStyle = '#62d39a'; MON.forEach(g => { const [x, y] = P(...g.coordinates); tx.beginPath(); tx.arc(x, y, 12 * k, 0, 7); tx.fill(); }); }
+      if (L.arrive && AR) {                                             // arriving by road: each counted road from the rim, width by vehicles an hour, and its number
+        const c = BUS.clock(!!(ks && ks.busFast));
+        AR.at(c).forEach(({ g, in: v }) => {
+          tx.strokeStyle = AW.ARRIVE.in; tx.globalAlpha = .55; tx.lineCap = 'round'; tx.lineJoin = 'round'; tx.lineWidth = (14 + Math.sqrt(v) * 2.2) * k;
+          tx.beginPath(); g.path.forEach(([E, N], i) => { const [a, b] = P(E, N); i ? tx.lineTo(a, b) : tx.moveTo(a, b); }); tx.stroke(); tx.globalAlpha = 1;
+          const [E0, N0] = g.path[0], [E1, N1] = g.path[Math.min(2, g.path.length - 1)], dx = E1 - E0, dy = N1 - N0, dd = Math.hypot(dx, dy) || 1, side = sg => [E0 + dx / dd * 260 + sg * dy / dd * 330, N0 + dy / dd * 260 - sg * dx / dd * 330], cand = [side(1), side(-1)].sort((a, b) => Math.hypot(a[0] - MJ.centre[0], a[1] - MJ.centre[1]) - Math.hypot(b[0] - MJ.centre[0], b[1] - MJ.centre[1]))[0], [lx, ly] = P(...cand);   // beside the road, on the side towards the centre
+          tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.fillStyle = '#000'; tx.fillRect(lx - 260 * k, ly - 105 * k, 520 * k, 210 * k);
+          tx.fillStyle = AW.ARRIVE.in; tx.font = `600 ${Math.round(84 * k)}px "IBM Plex Mono", Menlo, monospace`; tx.fillText(g.id, lx, ly - 42 * k);
+          tx.fillStyle = '#ffffff'; tx.font = `600 ${Math.round(68 * k)}px "IBM Plex Mono", Menlo, monospace`; tx.fillText(`${fmtN(Math.round(v / 10) * 10)}/h in`, lx, ly + 46 * k);
+          tx.textAlign = 'start'; tx.textBaseline = 'alphabetic';
+        });
+      }
       const td = L.tide && ks && ks.tide;
       if (td) {                                                         // the sea now: a label in the harbour; a spring tide over 2 m also lights the sea it reaches
         const lv = F.filter(x => x.p.src === 'sea' && x.p.level <= td.v).sort((a, b) => b.p.level - a.p.level)[0];
@@ -393,13 +406,15 @@
   const outs = new Set();
 
   // ---------------------------------------------------------------- town buses, moved from the timetable several times a second
-  let hadBuses = false, tyStep = null;
+  let hadBuses = false, tyStep = null, arrStep = null;
   setInterval(() => {
     const ks = S.follow ? S.kiosk : null, L = ks ? ks.layers : S.layers, on = !!(L && L.buses) && !S.test;
     const c = BUS.clock(!!(ks && ks.busFast)), tyOn = !!(L && L.traffic) && (!(TR && TR.ok) || c.fast) && !S.test;
     const rd = tyOn && c.fast ? (d => d && d.n === MAIN.length ? d : null)(RC.bestDay()) : null, st = tyOn ? TY.step(c) + (c.fast ? 'f' : '') + c.day + (rd ? rd.date : '') : null;
     if (st !== tyStep) { tyStep = st; const lv = rd ? RC.at(rd, c.t) : null; const list = tyOn ? MAIN.map((m, i) => lv && lv[i] >= 0 ? LV[lv[i]] : TY.level(m.c, m.d, c)) : null; views.forEach(v => v.setTypical(list)); }
-    const fl = S.test ? [] : Object.values(UT).filter(u => L && L[u.id]).map(u => [u.dot, AW.flowDots(u)]); views.forEach(v => v.setFlow(fl));
+    const fl = S.test ? [] : Object.values(UT).filter(u => L && L[u.id]).map(u => [u.dot, AW.flowDots(u)]);
+    if (AR && L && L.arrive && !S.test) { const ca = BUS.clock(!!(ks && ks.busFast)); fl.push([AW.ARRIVE.dot, AR.dots(ca)]); const as = AR.step(ca); if (as !== arrStep) { arrStep = as; compose(); } }
+    views.forEach(v => v.setFlow(fl));
     if (!on) { if (hadBuses) { views.forEach(v => v.setBuses([])); hadBuses = false; } views.forEach(v => v.draw && fl.length && v.setBuses([])); return; }
     const list = BUS.at(c); views.forEach(v => v.setBuses(list)); hadBuses = true;
   }, 125);
