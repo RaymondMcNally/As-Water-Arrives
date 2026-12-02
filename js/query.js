@@ -4,6 +4,7 @@
   'use strict';
   const BF = {
     u: { l: 'Use', t: 'cat' }, fn: { l: 'Function', t: 'cat' }, z: { l: 'Zone code', t: 'cat' },
+    kc: { l: 'Key building type (OpenStreetMap)', t: 'cat' }, kn: { l: 'Key building name', t: 'text' },
     h: { l: 'Height', t: 'num', unit: 'm' }, fp: { l: 'Footprint', t: 'num', unit: 'm²' }, gr: { l: 'Ground level', t: 'num', unit: 'm OD', d: 1 },
     fs: { l: 'Sea level that first reaches it', t: 'num', unit: 'm OD', d: 1 }, fl: { l: 'Lough Gill level that first reaches it', t: 'num', unit: 'm OD', d: 1 },
     dw: { l: 'Distance to water', t: 'num', unit: 'm' }, op: { l: 'OPW river flood zone (% chance a year; 10 = most likely)', t: 'num' },

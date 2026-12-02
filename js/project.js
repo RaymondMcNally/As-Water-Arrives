@@ -55,7 +55,7 @@
     rigs: {},                               // per set-up: [{ h, nx, ny, pins }] lens height (mm), lens offset from Lady Erin (mm, +east/+north), pins (screen 0–1)
     base: 9, datum: -3, vex: 1,             // how the tiles were printed: base slab (mm), datum (m OD) and ground exaggeration
     cal: false, test: false, follow: true, bright: 1,
-    layers: { roads: true, water: true, tide: false, arrive: false, areas: false, zoning: false, mon: false, scheme: false, relief: false, grid: false, opw: false, buses: false, traffic: false, sewer: false, watermains: false, cycle: false, planning: false, nature: false, power: false, niah: false, shore: false, land: false, newhomes: false },
+    layers: { roads: true, water: true, tide: false, arrive: false, key: false, areas: false, zoning: false, mon: false, scheme: false, relief: false, grid: false, opw: false, buses: false, traffic: false, sewer: false, watermains: false, cycle: false, planning: false, nature: false, power: false, niah: false, shore: false, land: false, newhomes: false },
     kiosk: null                             // last state from the kiosk
   };
   let edit = 0;                             // the projector the control page is calibrating
@@ -86,7 +86,8 @@
   OPW.forEach(o => { o.p.fut = 'now'; F.push(o); });
   (await getJSON('data/opw_future.json').catch(() => ({ features: [] }))).features.forEach(f => F.push({ g: itm(f.geometry), p: f.properties }));
   const BUS = await AW.buses();
-  const AR = await AW.arrivals();                                    // arriving by road (TII counters), drawn with the buses' clock
+  const AR = await AW.arrivals();
+  const KP = await AW.getJSON('data/keyplaces.json').catch(() => null);   // key buildings (OpenStreetMap), drawn as rings                                    // arriving by road (TII counters), drawn with the buses' clock
   const UT = await AW.utilities();
   const CYC = await AW.cycling();
   const PLN = await AW.planning();
@@ -222,6 +223,19 @@
           tx.fillStyle = '#ffffff'; tx.font = `600 ${Math.round(68 * k)}px "IBM Plex Mono", Menlo, monospace`; tx.fillText(`${fmtN(Math.round(v / 10) * 10)}/h in`, lx, ly + 46 * k);
           tx.textAlign = 'start'; tx.textBaseline = 'alphabetic';
         });
+      }
+      if (L.key && KP && ks && ks.key) {                                 // key buildings: a ring on each, red and labelled where the water reaches
+        const cats = new Set(ks.key.cats), wet = new Set(ks.key.wet), font = n => `600 ${Math.round(n * k)}px "IBM Plex Mono", Menlo, monospace`;
+        KP.places.forEach((p, i) => { if (!cats.has(p.cat)) return; const [x, y] = P(p.E, p.N), w = wet.has(i);
+          tx.beginPath(); tx.arc(x, y, (w ? 46 : 34) * k, 0, Math.PI * 2); tx.lineWidth = (w ? 16 : 10) * k; tx.strokeStyle = w ? '#ff3b30' : KP.cats[p.cat].col; tx.stroke();
+          tx.beginPath(); tx.arc(x, y, 12 * k, 0, Math.PI * 2); tx.fillStyle = KP.cats[p.cat].col; tx.fill(); });
+        const boxes = [], free = b => !boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+        KP.places.map((p, i) => ({ p, i, w: wet.has(i) })).filter(({ p, w }) => cats.has(p.cat) && (w || ['hospital', 'emergency'].includes(p.cat))).sort((a, b) => b.w - a.w)
+          .forEach(({ p, w }) => {                                       // labels: the reached ones first, each placed where it overlaps no other label
+            const [x, y] = P(p.E, p.N), t = p.name.length > 30 ? p.name.slice(0, 28) + '…' : p.name; tx.font = font(40); const tw = tx.measureText(t).width + 24 * k, h = 60 * k;
+            const spots = [[x + 56 * k, y - h / 2], [x - 56 * k - tw, y - h / 2], [x - tw / 2, y + 52 * k], [x - tw / 2, y - 52 * k - h], [x + 56 * k, y + 40 * k], [x + 56 * k, y - 40 * k - h], [x - 56 * k - tw, y + 40 * k], [x - 56 * k - tw, y - 40 * k - h]];
+            const sp = spots.map(([a, b]) => [a, b, a + tw, b + h]).find(free); if (!sp) return; boxes.push(sp);
+            tx.fillStyle = '#000'; tx.fillRect(sp[0], sp[1], tw, h); tx.fillStyle = w ? '#ff8a80' : '#ffffff'; tx.textBaseline = 'middle'; tx.fillText(t, sp[0] + 12 * k, sp[1] + h / 2); tx.textBaseline = 'alphabetic'; });
       }
       const td = L.tide && ks && ks.tide;
       if (td) {                                                         // the sea now: a label in the harbour; a spring tide over 2 m also lights the sea it reaches
