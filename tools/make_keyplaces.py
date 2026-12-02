@@ -9,7 +9,8 @@ flood exposure is the worst of its buildings' flood fields (sea fs, lake fl, OPW
 Run: python make_keyplaces.py tools/osm/key_places_overpass_2026-12-02.geojson .
 """
 import sys, os, json, math
-from shapely.geometry import shape, Point
+from shapely.geometry import shape, Point, Polygon, MultiPolygon
+from shapely.ops import unary_union
 from shapely.ops import transform as st
 from shapely.strtree import STRtree
 from pyproj import Transformer
@@ -20,6 +21,20 @@ CATS = {  # key: (label, colour)
     "care": ("Nursing homes and care", "#e07bff"), "emergency": ("Garda and fire stations", "#ff3b30"),
     "civic": ("Council, courts and offices", "#4fc3f7"), "transport": ("Bus and rail stations", "#62d39a"),
     "community": ("Libraries, theatres and community centres", "#9be7ff"), "worship": ("Churches and places of worship", "#b8c4c8")}
+
+# Local corrections from Ray McNally (2 Dec 2026), by OpenStreetMap id
+OVERRIDES = {
+    "way/1533711668": {"name": "Saint Edwards National School", "sub": "Primary school"},       # unnamed school beside ATU
+    "way/1533711296": {"name": "Ballinode College", "sub": "Secondary school"},                  # ETB secondary school, Clarion Road
+    "way/1533711209": {"sub": "Hospital, emergency department and ambulance base"},             # Sligo University Hospital
+}
+# Places missing from OpenStreetMap, added at one of their buildings (ITM) with the type of building to gather nearby
+EXTRA = [
+    {"osm": "local/ursuline", "name": "Ursuline College", "cat": "school", "sub": "Secondary school", "street": "Finisklin Road",
+     "at": (568213, 836461), "fn": "Secondary School", "r": 120},
+]
+SCHOOLISH = {"school": ("Primary School", "Secondary School"), "college": ("Third Level", "Institute of Technology", "Further Education"),
+             "hospital": ("General Hospital", "Private Hospital", "Community Hospital", "Psychiatric Hospital")}
 
 def classify(p):
     a, h, sf = p.get("amenity"), p.get("healthcare"), p.get("social_facility")
@@ -64,17 +79,31 @@ def main(src, site):
         if g.distance(C) > R: continue
         op = p.get("operator:short") or p.get("operator") or ""
         name = p.get("name") or (sub + (f", {p['addr:street']}" if p.get("addr:street") else "") + (f" ({op})" if op and len(op) < 60 else "") + (" (name not in OpenStreetMap)" if cat == "school" else ""))
-        places.append({"osm": f["id"], "name": name, "cat": cat, "sub": sub, "g": g, "named": bool(p.get("name")),
-                       "web": p.get("website") or p.get("contact:website") or "", "street": p.get("addr:street", "")})
+        if g.geom_type == "Polygon": g = Polygon(g.exterior)                       # OSM outlines with buildings cut out as holes
+        elif g.geom_type == "MultiPolygon": g = MultiPolygon([Polygon(x.exterior) for x in g.geoms])
+        pl = {"osm": f["id"], "name": name, "cat": cat, "sub": sub, "g": g, "named": bool(p.get("name")),
+              "web": p.get("website") or p.get("contact:website") or "", "street": p.get("addr:street", "")}
+        pl.update(OVERRIDES.get(f["id"], {})); pl["named"] = pl["named"] or "name" in OVERRIDES.get(f["id"], {})
+        places.append(pl)
+    for x in EXTRA:
+        places.append({"osm": x["osm"], "name": x["name"], "cat": x["cat"], "sub": x["sub"], "named": True, "web": "", "street": x.get("street", ""),
+                       "g": unary_union([BG[i] for i in tree.query(Point(*x["at"]).buffer(x["r"])) if BF[i]["properties"].get("fn") == x["fn"]])})
     # merge the same name within 150 m (one site drawn twice in OSM), keeping the larger outline
     keep = []
     for pl in sorted(places, key=lambda x: -x["g"].area):
-        if any(k["name"] == pl["name"] and k["g"].distance(pl["g"]) < (150 if pl["named"] else 40) for k in keep): continue
+        same = next((k for k in keep if k["name"] == pl["name"] and k["g"].distance(pl["g"]) < (150 if pl["named"] else 40)), None)
+        if same: same["g"] = unary_union([same["g"], pl["g"]]); continue     # one site drawn as two parts: join them
         keep.append(pl)
     for pl in keep:
         g = pl["g"]
         if g.geom_type in ("Polygon", "MultiPolygon"):
             ids = [int(i) for i in tree.query(g, predicate="intersects") if BG[i].intersection(g).area > 0.4 * BG[i].area or BG[i].contains(g.representative_point())]
+            if pl["cat"] == "school":                                              # schools sharing grounds: keep each school's own buildings
+                mine = "Secondary School" if "econdary" in pl["sub"] else "Primary School"; other = {"Primary School", "Secondary School"} - {mine}
+                ids = [i for i in ids if BF[i]["properties"].get("fn") not in other]
+            fns = SCHOOLISH.get(pl["cat"])                                         # school or hospital buildings just outside the outline
+            if pl["cat"] == "school": fns = (mine,)
+            if fns: ids += [int(i) for i in tree.query(g.buffer(30)) if BF[i]["properties"].get("fn") in fns and int(i) not in ids]
         else: ids = []
         if not ids:
             near = tree.query_nearest(g.representative_point() if g.geom_type != "Point" else g, max_distance=25)
