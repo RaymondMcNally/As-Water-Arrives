@@ -73,6 +73,17 @@
 
       <!-- 02 ask -->
       <section class="k-pane" id="pAsk" hidden>
+        <div class="k-askai" id="askAi" hidden>
+          <span class="k-lab">Ask the model · type or speak your question</span>
+          <div class="k-askrow">
+            <input id="askIn" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="e.g. Which homes would the sea reach in 2100?" aria-label="Your question">
+            <button type="button" class="k-mic" id="askMic" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg></button>
+            <button type="button" class="k-btn k-btn-acc" id="askGo">Ask</button>
+          </div>
+          <div class="k-kbd" id="askKbd" hidden></div>
+          <div class="k-askex" id="askEx"></div>
+          <p class="k-note" id="askNote">Your question is understood by an AI (Claude), and the answer comes from the model's own data. Spoken questions go through Google's speech recognition. Please don't include names or personal details.</p>
+        </div>
         <div class="k-group"><span class="k-lab">Water</span><div class="k-presets" id="presetsWater"></div></div>
         <div class="k-group"><span class="k-lab">Building and the water</span><div class="k-presets" id="presetsPlan"></div></div>
         <div class="k-group"><span class="k-lab">The town</span><div class="k-presets" id="presetsTown"></div></div>
@@ -149,6 +160,8 @@
         <p>"Arriving by road" shows the vehicles coming into Sligo on the N4, N15 and N16, counted by Transport Infrastructure Ireland's permanent traffic counters. Each counter records every vehicle, its direction and its type. The hour-by-hour pattern comes from an ordinary week in March 2019, the last full March before Covid in TII's open data, scaled up to each counter's traffic in 2026; the N16 counter at Barroe stopped in 2021, so it shows its 2019 counts. The N15 is counted at Tullaghan, 22 km north, so nearer the town it carries more. The N4 counter at Belladrihid also carries traffic from the N17 and N59.</p>
         <h3>Key buildings</h3>
         <p>"Key buildings" marks the schools, colleges, childcare, hospitals, GPs and pharmacies, nursing homes and care services, the Garda and fire stations, council offices, courts, stations, libraries, theatres and churches inside the circle, from OpenStreetMap, matched to the model's buildings. With water on the model, a red ring marks the ones it reaches: these are the places a town needs most when it floods, and the people in them may be the least able to leave.</p>
+        <h3>Ask the model</h3>
+        <p>When the exhibition runs from its own computer, visitors can type or speak a question in "Ask the town". An AI model (Anthropic's Claude Haiku) only turns the question into a search of the model's data, such as "homes the sea reaches with 1 m of sea-level rise"; the kiosk then runs that search itself, so every number shown comes from the data listed here, not from the AI. Spoken questions are turned into text by Google's speech recognition in the Chrome browser.</p>
         <h3>How Sligo moves</h3>
         <p>The figures beside the traffic, bus and cycle layers come from Google's Environmental Insights Explorer: trips, distances and emissions by mode, each year from 2018, modelled from aggregated, anonymised location data for County Sligo (the whole county). They count trips within the county and trips into and out of it; for emissions, half of each trip that crosses the boundary is counted to the county, as the international GPC method does. They are estimates for the whole county, not counts on the roads of the model.</p>
         <h3>The OPW flood maps</h3>

@@ -518,6 +518,90 @@
     b.onclick = () => { touch(); ask(i); };
     $(p.g === 'water' ? '#presetsWater' : '#presetsTown').append(b);
   });
+  // ---------------------------------------------------------------- ask the model: typed or spoken questions, through the local server (exhibition/ask_server.py)
+  // The AI only returns a plan in this site's query language; the plan is checked here and run on the site's own data.
+  const AI = { ok: false, speak: true, busy: false };
+  (async () => {
+    if (!open('ask-ai')) return;
+    try { const r = await fetch('/api/ask/status', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); if (!j.ok) return; AI.ok = true; AI.speak = j.speak !== false; } catch (e) { return; }
+    $('#askAi').hidden = false; $('#askAi').insertBefore($('#result'), $('#askEx'));   // answers appear right under the question box
+    ['Which homes would the sea reach in 2100?', 'Show me the heritage buildings by the water', 'Where are the schools?', 'Which areas have the worst energy ratings?', 'What is the tide doing now?']
+      .forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { touch(); $('#askIn').value = t; askAI(t); }; $('#askEx').append(b); });
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) { $('#askMic').hidden = false; $('#askMic').onclick = () => { touch(); listen(SR); }; }
+  })();
+  function kbd() {                                            // an on-screen keyboard for the touch monitor
+    const rows = ['1234567890', 'qwertyuiop', 'asdfghjkl\'', 'zxcvbnm,.?'];
+    const el = $('#askKbd'); el.innerHTML = rows.map(r => `<div>${[...r].map(c => `<button type="button" data-k="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')
+      + '<div><button type="button" class="m" data-k="clear">Clear</button><button type="button" class="w" data-k=" ">space</button><button type="button" class="m" data-k="back">⌫</button><button type="button" class="m" data-k="go">Ask</button></div>';
+    el.onpointerdown = e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); touch(); const k = b.dataset.k, inp = $('#askIn');
+      if (k === 'back') inp.value = inp.value.slice(0, -1); else if (k === 'clear') inp.value = ''; else if (k === 'go') { el.hidden = true; askAI(inp.value); } else if (inp.value.length < 200) inp.value += k; };
+  }
+  kbd();
+  $('#askIn').addEventListener('focus', () => { $('#askKbd').hidden = false; });
+  $('#askIn').addEventListener('keydown', e => { touch(); if (e.key === 'Enter') { $('#askKbd').hidden = true; askAI(e.target.value); } });
+  $('#askGo').onclick = () => { touch(); $('#askKbd').hidden = true; askAI($('#askIn').value); };
+  let rec = null;
+  function listen(SR) {
+    if (rec) { rec.stop(); return; }
+    speechSynthesis && speechSynthesis.cancel();
+    rec = new SR(); rec.lang = 'en-IE'; rec.interimResults = true; rec.maxAlternatives = 1; let final = '';
+    $('#askMic').dataset.on = '1'; $('#askKbd').hidden = true; $('#askIn').value = ''; $('#askIn').placeholder = 'Listening… ask your question';
+    rec.onresult = e => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) final = t; } $('#askIn').value = t; touch(); };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { $('#askMic').hidden = true; } };
+    rec.onend = () => { $('#askMic').dataset.on = '0'; $('#askIn').placeholder = 'e.g. Which homes would the sea reach in 2100?'; rec = null; const q = (final || $('#askIn').value).trim(); if (q) askAI(q); };
+    rec.start();
+  }
+  function say(text) {
+    if (!AI.speak || !window.speechSynthesis || !text) return; speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text), vs = speechSynthesis.getVoices();
+    u.voice = vs.find(v => v.lang === 'en-IE') || vs.find(v => v.lang === 'en-GB') || vs.find(v => /^en/.test(v.lang)) || null; u.rate = 1; speechSynthesis.speak(u);
+  }
+  const VALID = { sea: () => LEVELS.sea, lake: () => LEVELS.lake, opw: f => f.fut && f.fut !== 'now' ? LEVELS.opwF : LEVELS.opw, coast: () => LEVELS.coast };
+  const snapTo = (v, a) => a.reduce((b, x) => Math.abs(x - v) < Math.abs(b - v) ? x : b, a[0]);
+  function cleanFlood(f) {
+    if (!f || !VALID[f.src] || !open('src-' + f.src)) return null;
+    const o = { src: f.src, level: snapTo(+f.level || 0, VALID[f.src](f)) };
+    if (f.src === 'coast') o.rp = snapTo(+f.rp || 100, [2, 20, 100]);
+    if (f.src === 'opw') o.fut = ['m', 'h'].includes(f.fut) ? f.fut : 'now';
+    return o;
+  }
+  function askMsg(html) { $('#result').innerHTML = html; }
+  async function askAI(q) {
+    q = String(q || '').trim(); if (!AI.ok || AI.busy || q.length < 3) return;
+    AI.busy = true; $('#askAi').dataset.busy = '1'; storyStop();
+    askMsg(`<div class="k-said">“${esc(q)}”</div><span class="k-dim">Thinking…</span>`);
+    let j = null;
+    try { const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }) }); j = await r.json(); } catch (e) { j = { ok: false, error: 'offline' }; }
+    AI.busy = false; $('#askAi').dataset.busy = '0';
+    const said = `<div class="k-said">“${esc(q)}”</div>`;
+    if (!j || !j.ok) { askMsg(said + `<span class="k-dim">${j && j.error === 'busy' ? 'Lots of questions just now: try again in a minute, or pick one of the questions below.' : 'I can\'t answer typed questions at the moment. Pick one of the questions below.'}</span>`); return; }
+    const p = j.plan || {}, label = String(p.label || '').slice(0, 90) || 'Your question';
+    if (p.type === 'find') {
+      const conds = (p.conditions || []).filter(c => Q.fieldDef(normKey(c.field, p.target === 'a' ? 'a' : 'b'))).slice(0, 4);
+      if (!conds.length) { askMsg(said + '<span class="k-dim">I couldn\'t turn that into a search of the model. Try one of the questions below.</span>'); return; }
+      const fl = cleanFlood(p.flood), r = run(D, { target: p.target === 'a' ? 'a' : 'b', conditions: conds, sort_by: p.sort_by, sort_desc: p.sort_desc });
+      K.preset = -1; K.query = { tgt: r.tgt, label };
+      if (fl) { K.src = fl.src; K.level = fl.level; K.rp = fl.rp || 100; K.fut = fl.fut || 'now'; K.flood = true; setLevelUI(); } else K.flood = false;
+      showFlood(); setLit(r.tgt, r.ids); showResult(r, label); $('#result').insertAdjacentHTML('afterbegin', said);
+      document.querySelectorAll('.k-preset').forEach(b => b.setAttribute('aria-pressed', 'false')); showLayers(); sendState();
+      const s = summary(D, r);
+      if (!r.ids.length) { const t = fl ? 'No: with this water, none of them is reached.' : 'Nothing on the model matches that.';
+        askMsg(said + `<div><b>${esc(t)}</b></div><div class="k-dim">${esc(label)}${fl ? ' · ' + esc(floodName()) : ''}</div>`); say(t); screenSoon(); return; }
+      say((p.say ? p.say + ' ' : '') + (r.tgt === 'b' ? `${s.count.toLocaleString('en-IE')} buildings${s.homes ? `, with ${s.homes.toLocaleString('en-IE')} homes` : ''}.` : `${s.count} census areas, where ${s.population.toLocaleString('en-IE')} people live.`));
+    } else if (p.type === 'water') {
+      const fl = cleanFlood(p.flood); if (!fl) { askMsg(said + '<span class="k-dim">That water scenario isn\'t on the model. Try one of the questions below.</span>'); return; }
+      Object.assign(K, { src: fl.src, level: fl.level, rp: fl.rp || 100, fut: fl.fut || 'now' }); K.query = null; tab('water'); water(true); say(p.say || label);
+    } else if (p.type === 'layer' && LAYERS.some(l => l.id === p.layer)) {
+      Object.keys(K.layers).forEach(k => { if (!BASE.has(k)) K.layers[k] = false; }); K.layers[p.layer] = true; lastLayer = p.layer; K.query = null; setLit('b', []);
+      syncTiles(); showLayers(); sendState(); askMsg(said + `<div><b>${esc(LAYERS.find(l => l.id === p.layer).n)}</b> is now on the model.</div><div class="k-dim">${esc(p.say || '')}</div>`); say(p.say || label);
+    } else {
+      const t = p.reply || 'I can\'t answer that from the model\'s data. Try asking about flooding, heritage, homes, traffic or the town\'s census areas.';
+      askMsg(said + `<span>${esc(t)}</span>`); say(t);
+    }
+    screenSoon();
+  }
+
   // C: building and the water: questions about the planning applications in the circle
   const PQ = PWD ? (() => {
     const A = PWD.apps, idx = f => A.map((a, i) => f(a) ? i : -1).filter(i => i >= 0), yrs = [];

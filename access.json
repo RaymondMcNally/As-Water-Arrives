@@ -83,6 +83,15 @@
    "parent": "tab-water"
   },
   {
+   "id": "ask-ai",
+   "group": "02 Ask the town",
+   "label": "Ask the model (typed or spoken questions; needs the local server and an API key)",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-ask"
+  },
+  {
    "id": "ask-water",
    "group": "02 Ask the town",
    "label": "Water questions",
