@@ -216,6 +216,17 @@ button, select, input { font: inherit; color: inherit }
 .k-arr em { font: 600 20px var(--f-mono); font-style: normal; text-align: right; color: #e8fbff } .k-arr em small { display: block; font: 400 11.5px var(--f-mono); color: var(--dim) }
 .k-arrsum { border-bottom: 0 } .k-arrsum em { color: #7fe3ff }
 
+/* key buildings */
+.k-keychips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 }
+.k-keychips button { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); cursor: pointer }
+.k-keychips button[aria-pressed="true"] { color: var(--ink); border-color: currentColor }
+.k-keychips i { width: 10px; height: 10px; border-radius: 50% }
+.k-keylist { max-height: 360px; overflow: auto; border-top: 1px solid var(--line) }
+.k-keylist button { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; font-size: 14.5px }
+.k-keylist i { width: 10px; height: 10px; border-radius: 50% }
+.k-keylist small { display: block; color: var(--dim); font-size: 12.5px }
+.k-keylist em { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap }
+.k-keylist em.wet { background: rgba(255,59,48,.2); color: #ff8a80 } .k-keylist em.soon { background: rgba(255,176,0,.15); color: #ffcf66 }
 /* ask the model: typed or spoken questions */
 .k-askai { border: 1px solid var(--acc); border-radius: 12px; padding: 12px; margin: 0 0 16px; background: rgba(240,165,74,.06) }
 .k-askrow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 8px }

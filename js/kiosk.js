@@ -68,6 +68,13 @@
   const pctTxt = v => v == null ? '—' : v < 1 ? 'under 1%' : fmtN(v, 0) + '%';
   const eieModeChart = () => ({ title: `Trips in, into and out of County Sligo in ${EIE.latest}, millions (Google EIE)`, bars: EM.filter(([m]) => eie(m)).map(([m, n]) => [n, Math.round(eie(m).trips / 1e5) / 10, false]) });
   const eieCarChart = () => ({ title: 'Car trips in, into and out of County Sligo each year, millions (Google EIE)', bars: EIE.years.filter(y => eie('AUTOMOBILE', 'TOTAL', y)).map(y => [String(y), Math.round(eie('AUTOMOBILE', 'TOTAL', y).trips / 1e5) / 10, y === EIE.latest]) });
+  // key buildings (OpenStreetMap): schools, hospitals, care, emergency services and the rest, matched to the model's buildings
+  const KP = open('layer-key') ? await getJSON('data/keyplaces.json').catch(() => null) : null;
+  if (KP) LAYERS.push({ id: 'key', n: 'Key buildings', s: 'Schools, hospitals, care homes, Garda and fire', col: '#ff4f7b', on: false });
+  const keyOn = new Set(Object.keys(KP ? KP.cats : {}).filter(c => c !== 'worship' && c !== 'pharmacy'));
+  const keyField = () => K.src === 'opw' ? { now: 'op', m: 'om', h: 'oh' }[K.fut] : K.src === 'coast' ? 'cf' + K.rp : K.src === 'sea' ? 'fs' : 'fl';
+  const keyWet = pl => { if (!K.flood) return false; const v = pl[keyField()]; return v != null && (K.src === 'opw' ? v >= K.level : v <= K.level); };
+  const keyToday = pl => (pl.cf100 != null && pl.cf100 <= 0) || (pl.op || 0) >= 1 ? 'wet' : pl.cf100 != null && pl.cf100 <= 1 ? 'soon' : '';
   const NH = await AW.niah(); if (NH) LAYERS.push({ id: 'niah', n: 'Architectural heritage', s: 'NIAH buildings, by rating', col: AW.NIAH.National[0], on: false });
   const PW = await AW.power(); if (PW) LAYERS.push({ id: 'power', n: 'Electricity', s: 'Lines, substations, transformers', col: AW.POWER.sub[0], on: false });
   const AR = await AW.arrivals(); if (AR) LAYERS.push({ id: 'arrive', n: 'Arriving by road', s: 'TII counters on the N4, N15 and N16', col: AW.ARRIVE.in, on: false });
@@ -127,6 +134,11 @@
   if (AR) {                                                          // arriving by road: each counted road from the rim, width by vehicles an hour
     map.addSource('arrive', { type: 'geojson', data: { type: 'FeatureCollection', features: AR.gates.map((g, i) => ({ type: 'Feature', id: i, properties: { w: 2 }, geometry: { type: 'LineString', coordinates: g.path.map(p => fromITM(...p)) } })) } });
     map.addLayer({ id: 'arrive', type: 'line', source: 'arrive', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': AW.ARRIVE.in, 'line-opacity': .9, 'line-width': ['get', 'w'] } });
+  }
+  if (KP) {
+    map.addSource('key', { type: 'geojson', data: { type: 'FeatureCollection', features: KP.places.map((p, i) => ({ type: 'Feature', id: i, properties: { i, cat: p.cat, col: KP.cats[p.cat].col, wet: 0 }, geometry: { type: 'Point', coordinates: p.lonlat } })) } });
+    map.addLayer({ id: 'key', type: 'circle', source: 'key', layout: { visibility: 'none' }, paint: { 'circle-radius': ['case', ['==', ['get', 'wet'], 1], 9, 7], 'circle-color': ['get', 'col'], 'circle-stroke-color': ['case', ['==', ['get', 'wet'], 1], '#ff3b30', '#0b1418'], 'circle-stroke-width': ['case', ['==', ['get', 'wet'], 1], 4, 1.5] } });
+    map.on('click', 'key', e => { const i = e.features[0].properties.i; touch(); keyPick(i); });
   }
   map.addSource('bus', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'bus-lines', type: 'line', source: 'bus-lines', layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': 1.6, 'line-opacity': .45 } });
@@ -343,7 +355,7 @@
     const vis = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     vis('roads', K.layers.roads); vis('water', K.layers.water); vis('tide', !!K.layers.tide && TD.ok); vis('zoning', K.layers.zoning); vis('mon', K.layers.mon);
     vis('scheme', K.layers.scheme); vis('opw', K.layers.opw); vis('tiles', K.layers.grid); vis('hs', true); map.setPaintProperty('hs', 'raster-opacity', K.layers.relief ? .8 : .45);
-    vis('area-fill', K.layers.areas); trafficTick(); Object.values(UT).forEach(u => { vis(u.id, K.layers[u.id]); vis(u.id + '-flow', K.layers[u.id]); if (map.getLayer(u.id + '-out')) vis(u.id + '-out', K.layers[u.id]); if (map.getLayer(u.id + '-plant')) vis(u.id + '-plant', K.layers[u.id]); ['-zone', '-zone-l', '-tank'].forEach(x => { if (map.getLayer(u.id + x)) vis(u.id + x, K.layers[u.id]); }); }); if (CY) { vis('cycle', K.layers.cycle); vis('cycle-park', K.layers.cycle); } planShow(); if (PW) ['power', 'power-cov', 'power-l', 'power-s'].forEach(id => vis(id, K.layers.power)); if (NH) ['niah', 'niah-pt'].forEach(id => vis(id, K.layers.niah)); if (NA) ['nature-sac', 'nature-sac-l', 'nature-spa', 'nature-nha'].forEach(id => vis(id, K.layers.nature)); if (SH) ['shore', 'shore-l', 'shore-l37'].forEach(id => vis(id, K.layers.shore)); if (RG) ['rzlt', 'vacant', 'vacant-l'].forEach(id => vis(id, K.layers.land)); if (NW) vis('newhomes', K.layers.newhomes); vis('bus', K.layers.buses); vis('bus-lines', K.layers.buses); $('#busCtl').hidden = !K.layers.buses && !K.layers.traffic && !K.layers.arrive; if (AR) vis('arrive', K.layers.arrive); $('#arrCtl').hidden = !(AR && K.layers.arrive); arrStep = null; busTick(); eieShow();
+    vis('area-fill', K.layers.areas); trafficTick(); Object.values(UT).forEach(u => { vis(u.id, K.layers[u.id]); vis(u.id + '-flow', K.layers[u.id]); if (map.getLayer(u.id + '-out')) vis(u.id + '-out', K.layers[u.id]); if (map.getLayer(u.id + '-plant')) vis(u.id + '-plant', K.layers[u.id]); ['-zone', '-zone-l', '-tank'].forEach(x => { if (map.getLayer(u.id + x)) vis(u.id + x, K.layers[u.id]); }); }); if (CY) { vis('cycle', K.layers.cycle); vis('cycle-park', K.layers.cycle); } planShow(); if (PW) ['power', 'power-cov', 'power-l', 'power-s'].forEach(id => vis(id, K.layers.power)); if (NH) ['niah', 'niah-pt'].forEach(id => vis(id, K.layers.niah)); if (NA) ['nature-sac', 'nature-sac-l', 'nature-spa', 'nature-nha'].forEach(id => vis(id, K.layers.nature)); if (SH) ['shore', 'shore-l', 'shore-l37'].forEach(id => vis(id, K.layers.shore)); if (RG) ['rzlt', 'vacant', 'vacant-l'].forEach(id => vis(id, K.layers.land)); if (NW) vis('newhomes', K.layers.newhomes); vis('bus', K.layers.buses); vis('bus-lines', K.layers.buses); $('#busCtl').hidden = !K.layers.buses && !K.layers.traffic && !K.layers.arrive; if (AR) vis('arrive', K.layers.arrive); $('#arrCtl').hidden = !(AR && K.layers.arrive); arrStep = null; busTick(); eieShow(); if (KP) map.setLayoutProperty('key', 'visibility', K.layers.key ? 'visible' : 'none'); keyShow();
     if (K.layers.areas) { const cm = areaColours(D.A, K.areaKey), pairs = []; D.A.forEach(a => { const c = cm.get(a.properties[K.areaKey]); if (c) pairs.push(a.properties.sa_pub2022, c); });
       map.setPaintProperty('area-fill', 'fill-color', pairs.length ? ['match', ['get', 'sa_pub2022'], ...pairs, 'rgba(0,0,0,0)'] : 'rgba(0,0,0,0)'); }
     legend();
@@ -355,10 +367,32 @@
     const c = eie('AUTOMOBILE'), c19 = eie('AUTOMOBILE', 'TOTAL', 2019);
     $('#eieNote').textContent = `${mil(eieAll())} trips in ${EIE.latest} that started or ended in County Sligo, by Google's estimate. Car trips: ${mil(c.trips)}, ${c19 ? (c.trips >= c19.trips ? fmtN(100 * (c.trips / c19.trips - 1), 0) + '% more than in 2019' : fmtN(100 * (1 - c.trips / c19.trips), 0) + '% fewer than in 2019') : ''}; ${mil(eie('AUTOMOBILE', 'INBOUND').trips)} of them came in from outside the county. Modelled from anonymised location data for the whole county, not measured on these roads.`;
   }
+  function keyShow() {                                       // the key-buildings panel, map markers and what the water reaches
+    if (!KP) return; const on = !!K.layers.key; $('#keyCtl').hidden = !on; if (!on) return;
+    const vis = KP.places.map((p, i) => ({ p, i })).filter(({ p }) => keyOn.has(p.cat));
+    map.setFilter('key', ['in', ['get', 'cat'], ['literal', [...keyOn]]]);
+    map.getSource('key').setData({ type: 'FeatureCollection', features: KP.places.map((p, i) => ({ type: 'Feature', id: i, properties: { i, cat: p.cat, col: KP.cats[p.cat].col, wet: keyWet(p) ? 1 : 0 }, geometry: { type: 'Point', coordinates: p.lonlat } })) });
+    $('#keyChips').innerHTML = Object.entries(KP.cats).map(([c, v]) => `<button type="button" data-c="${c}" aria-pressed="${keyOn.has(c)}" style="color:${v.col}"><i style="background:${v.col}"></i><span style="color:var(--ink)">${esc(v.n)} (${KP.places.filter(p => p.cat === c).length})</span></button>`).join('');
+    const wet = vis.filter(({ p }) => keyWet(p));
+    $('#keySum').textContent = K.flood ? `${wet.length} of the ${vis.length} places shown are reached by this water: ${floodName()}.` : `${vis.length} places shown. Turn on water in 01 to see which it reaches; the labels show today's flood maps.`;
+    const order = K.flood ? vis.slice().sort((a, b) => keyWet(b.p) - keyWet(a.p)) : vis;
+    $('#keyList').innerHTML = order.map(({ p, i }) => { const w = keyWet(p), t = keyToday(p);
+      return `<button type="button" data-i="${i}"><i style="background:${KP.cats[p.cat].col}"></i><span>${esc(p.name)}<small>${esc(p.sub)}${p.street && !p.name.includes(p.street) ? ' · ' + esc(p.street) : ''}</small></span>${K.flood ? (w ? '<em class="wet">reached</em>' : '') : t === 'wet' ? '<em class="wet">flood zone today</em>' : t === 'soon' ? '<em class="soon">with 1 m sea rise</em>' : ''}</button>`; }).join('');
+  }
+  function keyPick(i) {
+    const p = KP.places[i]; K.query = { tgt: 'b', label: p.name }; setLit('b', p.ids); sendState();
+    map.easeTo({ center: p.lonlat, zoom: Math.max(map.getZoom(), 15.5), duration: 600 });
+    const r = run(D, { target: 'b', conditions: [] }); r.ids = p.ids; showResult({ ...r, ids: p.ids, tgt: 'b' }, `${p.name} · ${p.sub}`);
+  }
+  if (KP) {
+    $('#keyChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; touch(); const c = b.dataset.c; keyOn.has(c) ? keyOn.delete(c) : keyOn.add(c); keyShow(); sendState(); };
+    $('#keyList').onclick = e => { const b = e.target.closest('button'); if (!b) return; touch(); keyPick(+b.dataset.i); };
+  }
   function legend() {
     const L = [];
     if (K.flood) L.push([srcCol(), floodName()]);
     if (K.layers.opw) [10, 5, 1].forEach(a => L.push([C.opwBands[a], 'OPW flood map, ' + OPWNAME[a]]));
+    if (K.layers.key && KP) { [...keyOn].forEach(c => L.push([KP.cats[c].col, KP.cats[c].n])); if (K.flood) L.push(['#ff3b30', 'Red ring: reached by this water']); }
     if (K.layers.arrive && AR) L.push([AW.ARRIVE.in, 'Vehicles arriving by road: line width and moving dots by vehicles an hour (TII counters)']);
     if (K.layers.tide) L.push(['#4fc3f7', TD.ok ? `The sea now at Rosses Point: ${fmtN(TD.v, 2)} m OD${TD.src === 'predicted' ? ' (predicted)' : ''}` : 'The sea now: the live tide cannot be reached']);
     if (litB.size) L.push([C.match, K.flood && !K.query ? (K.src === 'opw' || K.src === 'coast' ? 'Buildings in the flood zone' : 'Buildings the water reaches') : 'Answer to your question']);
@@ -552,6 +586,8 @@
       showFlood(); setLit(r.tgt, r.ids); showResult(r, label); $('#result').insertAdjacentHTML('afterbegin', said);
       document.querySelectorAll('.k-preset').forEach(b => b.setAttribute('aria-pressed', 'false')); showLayers(); sendState();
       const s = summary(D, r);
+      if (!r.ids.length) { const t = fl ? 'No: with this water, none of them is reached.' : 'Nothing on the model matches that.';
+        askMsg(said + `<div><b>${esc(t)}</b></div><div class="k-dim">${esc(label)}${fl ? ' · ' + esc(floodName()) : ''}</div>`); say(t); screenSoon(); return; }
       say((p.say ? p.say + ' ' : '') + (r.tgt === 'b' ? `${s.count.toLocaleString('en-IE')} buildings${s.homes ? `, with ${s.homes.toLocaleString('en-IE')} homes` : ''}.` : `${s.count} census areas, where ${s.population.toLocaleString('en-IE')} people live.`));
     } else if (p.type === 'water') {
       const fl = cleanFlood(p.flood); if (!fl) { askMsg(said + '<span class="k-dim">That water scenario isn\'t on the model. Try one of the questions below.</span>'); return; }
@@ -661,7 +697,7 @@
   // ---------------------------------------------------------------- 03 layers
   // grouped, and by default one layer at a time over the roads and water, so the white model never turns to noise
   const GROUPS = [['Water and drainage', ['water', 'tide', 'shore', 'opw', 'sewer', 'watermains']], ['Getting around', ['roads', 'arrive', 'buses', 'traffic', 'cycle']],
-    ['Town and growth', ['areas', 'zoning', 'land', 'planning', 'newhomes', 'scheme']], ['Energy', ['power']], ['Heritage and nature', ['niah', 'mon', 'nature']], ['The model', ['relief', 'grid']]];
+    ['Town and growth', ['areas', 'zoning', 'land', 'planning', 'newhomes', 'scheme']], ['Energy', ['power']], ['Heritage and nature', ['key', 'niah', 'mon', 'nature']], ['The model', ['relief', 'grid']]];
   const BASE = new Set(['roads', 'water']);
   const placed = new Set(GROUPS.flatMap(g => g[1]));
   const extra = LAYERS.filter(l => !placed.has(l.id)).map(l => l.id); if (extra.length) GROUPS.push(['More', extra]);
@@ -817,7 +853,7 @@
   // ---------------------------------------------------------------- the projector
   function sendState() {
     touched = true; screenSoon();
-    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null } });
+    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
   }
   function onMsg(m) {
     if (m.t === 'hello' && m.who === 'out') { outs.add(m.i || 0); link(); sendState(); }
@@ -900,6 +936,9 @@
       return ['The river is protected too', `The Garavogue is part of Lough Gill Special Area of Conservation. ${fmtN(n)} buildings stand within 50 m of a protected site.`]; }),
     PL && open('layer-planning') && (() => { K.planY = PL.last; K.planOnly = false; $('#planY').value = PL.last; noWater(['planning']); const g = PL.shown(PL.last, false), fz = g.filter(a => a.fz);
       return ['Sligo keeps building', `Since 2017, ${fmtN(g.length)} planning permissions for about ${fmtN(g.reduce((t, a) => t + a.h, 0))} new homes. ${fmtN(fz.length)} of the sites are in today's flood zones.`]; }),
+    KP && open('layer-key') && open('src-coast') && (() => { Object.assign(K, { src: 'coast', level: 1, rp: 100 }); only(['key']); water(true);
+      const wet = KP.places.filter(p => keyOn.has(p.cat) && keyWet(p)), n = wet.filter(p => ['hospital', 'school', 'college', 'care', 'emergency', 'civic'].includes(p.cat)).map(p => p.name).slice(0, 3);
+      return ['Where help is', `With the sea 1 m higher, a once-a-century storm reaches ${wet.length} of the town's key buildings${n.length ? ', among them ' + n.join(', ') : ''}.`]; }),
     AR && open('layer-arrive') && (() => { noWater(['arrive']); const wk = AR.byHour('wk'), pk = wk.indexOf(Math.max(...wk));
       return ['Arriving by road', `On a weekday about ${fmtN(Math.round(AR.sumDay('wk') / 100) * 100)} vehicles drive into Sligo on the N4, N15 and N16, ${fmtN(Math.round(wk[pk] / 10) * 10)} of them between ${pk}:00 and ${pk + 1}:00. The N4 alone brings ${fmtN(Math.round(AR.gates[0].daily.wk.in / 100) * 100)}.`]; }),
     EIE && open('layer-traffic') && (() => { noWater(['traffic']); const c = eie('AUTOMOBILE');
@@ -992,6 +1031,11 @@
         chart: { title: 'Hectares won from the sea, by period', bars: SH.periods.map(p => [lab[p.k], p.ha, false]) } }; },
     nature: () => ({ h: 'Protected nature', text: `The Garavogue joins two places protected by European law: ${[...new Set(NA.sites.filter(x => x.k === 'sac').map(x => x.name))].join(' and ')}. Sea and river rising change these habitats too: salt marsh and mudflats need room to move inland.`,
       stats: [st(D.B.filter(b => b.properties.pz != null && b.properties.pz <= 50).length, 'buildings within 50 m of a protected site', 1), ...NA.sites.filter(x => x.k !== 'pnha').map(x => st(fmtN(x.hain) + ' ha', `${AW.NATURE[x.k][1]}: ${x.name}`))].slice(0, 4) }),
+    key: () => { const vis = KP.places.filter(p => keyOn.has(p.cat)), wet = vis.filter(keyWet), grp = c => vis.filter(p => p.cat === c);
+      const named = wet.filter(p => ['hospital', 'emergency', 'school', 'care', 'college'].includes(p.cat)).map(p => p.name).slice(0, 4);
+      return { h: 'Key buildings', text: K.flood ? `${floodName()}: ${wet.length ? `the water reaches ${wet.length} of these places${named.length ? ', including ' + named.join(', ') : ''}.` : 'none of these places is reached.'} When a town floods, these are the buildings it needs most, and the people in them may be the least able to leave.` : `The schools, hospitals, care homes, emergency services and civic buildings inside the circle, from OpenStreetMap. Raise the water to see which it reaches.`,
+        stats: [st(grp('school').length + grp('college').length + grp('childcare').length, 'schools, colleges and childcare', 1), st(grp('hospital').length + grp('health').length, 'hospitals, GPs and clinics'), st(grp('care').length, 'nursing homes and care services'), st(K.flood ? wet.length : grp('emergency').length, K.flood ? 'reached by this water' : 'Garda and fire stations')].filter(x => x),
+        chart: { title: K.flood ? 'Key buildings reached by this water, by type' : 'Key buildings in the circle, by type', bars: Object.keys(KP.cats).filter(c => keyOn.has(c)).map(c => [KP.cats[c].n, K.flood ? grp(c).filter(keyWet).length : grp(c).length, false]) } }; },
     niah: () => { const c = r => NH.items.filter(o => o.rating === r).length;
       return { h: 'Architectural heritage', text: 'Buildings in the National Inventory of Architectural Heritage, coloured by how important they are: national, regional or local. Much of Sligo\'s 18th- and 19th-century town stands along the river and the quays.',
         stats: [st(NH.items.length, 'buildings in the inventory'), st(c('National'), 'of national importance'), st(NH.items.filter(o => o.fz).length, 'in today\'s 1-in-100-year flood zones', 1), st(NH.items.filter(o => o.fz1).length, 'with the sea 1 m higher', 1)] }; },

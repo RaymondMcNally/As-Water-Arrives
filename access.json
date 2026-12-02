@@ -292,6 +292,15 @@
    "parent": "tab-layers"
   },
   {
+   "id": "layer-key",
+   "group": "03 On the model: layers",
+   "label": "Key buildings: schools, hospitals, care homes, Garda and fire (OpenStreetMap)",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-layers"
+  },
+  {
    "id": "layer-niah",
    "group": "03 On the model: layers",
    "label": "Architectural heritage",

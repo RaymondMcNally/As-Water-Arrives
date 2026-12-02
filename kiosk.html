@@ -120,6 +120,13 @@
           <div class="k-stats" id="planStats"></div>
           <p class="k-note">Permissions granted since Sligo's online planning began in 2017. Brighter sites were granted in the year shown. A permission is not a building: some are never built. Touch a site for its details.</p>
         </div>
+        <div class="k-group" id="keyCtl" hidden>
+          <span class="k-lab">Key buildings · tap a type to show or hide it</span>
+          <div class="k-keychips" id="keyChips"></div>
+          <p class="k-note" id="keySum"></p>
+          <div class="k-keylist" id="keyList"></div>
+          <p class="k-note">From OpenStreetMap (© OpenStreetMap contributors), checked against the model's buildings. A few places may be missing or out of date.</p>
+        </div>
         <div class="k-group" id="arrCtl" hidden>
           <span class="k-lab">Arriving by road · vehicles coming into Sligo (TII counters)</span>
           <div id="arrRows"></div>
@@ -151,6 +158,8 @@
         <p>"The sea now" is the live tide at the Marine Institute's gauge at Rosses Point, at the mouth of Sligo harbour, updated every few minutes, with the Marine Institute's prediction for the same gauge. Both are in metres above Ordnance Datum (Malin Head), like every level on this model. The difference between the measured and the predicted tide is the surge that wind and air pressure add. An everyday tide hardly changes the model: the lidar already shows the harbour full. What matters is the gap between today's sea and a storm tide.</p>
         <h3>Arriving by road</h3>
         <p>"Arriving by road" shows the vehicles coming into Sligo on the N4, N15 and N16, counted by Transport Infrastructure Ireland's permanent traffic counters. Each counter records every vehicle, its direction and its type. The hour-by-hour pattern comes from an ordinary week in March 2019, the last full March before Covid in TII's open data, scaled up to each counter's traffic in 2026; the N16 counter at Barroe stopped in 2021, so it shows its 2019 counts. The N15 is counted at Tullaghan, 22 km north, so nearer the town it carries more. The N4 counter at Belladrihid also carries traffic from the N17 and N59.</p>
+        <h3>Key buildings</h3>
+        <p>"Key buildings" marks the schools, colleges, childcare, hospitals, GPs and pharmacies, nursing homes and care services, the Garda and fire stations, council offices, courts, stations, libraries, theatres and churches inside the circle, from OpenStreetMap, matched to the model's buildings. With water on the model, a red ring marks the ones it reaches: these are the places a town needs most when it floods, and the people in them may be the least able to leave.</p>
         <h3>Ask the model</h3>
         <p>When the exhibition runs from its own computer, visitors can type or speak a question in "Ask the town". An AI model (Anthropic's Claude Haiku) only turns the question into a search of the model's data, such as "homes the sea reaches with 1 m of sea-level rise"; the kiosk then runs that search itself, so every number shown comes from the data listed here, not from the AI. Spoken questions are turned into text by Google's speech recognition in the Chrome browser.</p>
         <h3>How Sligo moves</h3>
@@ -175,7 +184,7 @@
         <h3>Building and the water</h3>
         <p>"Building and the water" and the counts under "Water arrives" use every planning application made inside the circle since 2017, granted or not: 737 of them. Each description was read and sorted by type, and each site checked against the same flood maps shown here. A site counts if its boundary meets the water; applicants' names and addresses are left out. An application is not a building: some are refused, withdrawn or never built.</p>
         <h3>Credits</h3>
-        <p class="k-small">Model and website by R McNally, ATU Sligo Department of Architecture, for the 16th A-IARG conference, "As Water Arrives: Architecture and Change". Data: CSO Census 2022, National Inventory of Architectural Heritage, Tailte Éireann PRIME2 mapping, OpenStreetMap electricity, NPWS protected sites, Ordnance Survey historic mapping (shoreline, © Tailte Éireann), Property Price Register (PSRA, new dwellings), Sligo County Council Vacant Sites Register, Residential Zoned Land Tax map 2026 (Department of Housing, CC BY 4.0), Sligo County Council planning applications (Department of Housing), OpenStreetMap cycle routes, Bus Éireann timetable (NTA), typical traffic modelled from OpenStreetMap road classes, SEAI BER, GeoDirectory, Sligo &amp; Environs Development Plan, OPW lidar and water levels (CC BY 4.0), Marine Institute tide gauge and tide predictions (CC BY 4.0), Google Environmental Insights Explorer (transport, 2018–2023), Transport Infrastructure Ireland traffic counters (CC BY 4.0), © OpenStreetMap contributors, Tailte Éireann. Deprivation scores are reconstructed from the Pobal HP method and are not official.</p>
+        <p class="k-small">Model and website by R McNally, ATU Sligo Department of Architecture, for the 16th A-IARG conference, "As Water Arrives: Architecture and Change". Data: CSO Census 2022, National Inventory of Architectural Heritage, Tailte Éireann PRIME2 mapping, OpenStreetMap electricity, NPWS protected sites, Ordnance Survey historic mapping (shoreline, © Tailte Éireann), Property Price Register (PSRA, new dwellings), Sligo County Council Vacant Sites Register, Residential Zoned Land Tax map 2026 (Department of Housing, CC BY 4.0), Sligo County Council planning applications (Department of Housing), OpenStreetMap cycle routes, Bus Éireann timetable (NTA), typical traffic modelled from OpenStreetMap road classes, SEAI BER, GeoDirectory, Sligo &amp; Environs Development Plan, OPW lidar and water levels (CC BY 4.0), Marine Institute tide gauge and tide predictions (CC BY 4.0), Google Environmental Insights Explorer (transport, 2018–2023), Transport Infrastructure Ireland traffic counters (CC BY 4.0), key buildings and roads © OpenStreetMap contributors (ODbL), Tailte Éireann. Deprivation scores are reconstructed from the Pobal HP method and are not official.</p>
       </section>
     </div>
   </main>

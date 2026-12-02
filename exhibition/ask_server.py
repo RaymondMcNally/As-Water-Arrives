@@ -55,6 +55,10 @@ def build_prompt():
     bl = "\n".join(f"- {k}: {l.replace(chr(92), '')} ({t}{', ' + u if u else ''})" + (f"; values: {', '.join(map(str, cats(B, k)))}" if t == "cat" else "") for k, l, t, u in fields("BF"))
     al = "\n".join(f"- {k}: {l.replace(chr(92), '')} ({t}{', ' + u if u else ''})" + (f"; values: {', '.join(map(str, cats(A, k)))}" if t == "cat" else "") for k, l, t, u in fields("AF"))
     layers = "\n".join(f"- {k}: {v}" for k, v in LAYERS.items())
+    try:
+        KP = json.load(open(os.path.join(ROOT, "data", "keyplaces.json")))
+        keyn = "\n".join(f"- {c['n']}: " + "; ".join(p["name"] for p in KP["places"] if p["cat"] == k) for k, c in KP["cats"].items())
+    except Exception: keyn = "(not available)"
     return f"""You turn a visitor's question into a plan for an interactive 3D-printed model of Sligo town, Ireland, at the A-IARG 2027 architecture conference "As Water Arrives" (ATU Sligo). The model is a circle one Irish mile (2 km) around the Lady Erin monument, with {len(B):,} buildings and {len(A)} census small areas. A projector lights up the answer on the model and a touch screen shows the numbers.
 
 You never answer with facts or numbers yourself. You only choose a plan by calling the tool `plan`. The site works out the answer from its own data. Visitors are the public, including children: be neutral and kind, and never repeat offensive words.
@@ -81,7 +85,11 @@ Census small-area fields (Census 2022, with BER and a reconstructed deprivation 
 Layers:
 {layers}
 
+Key buildings (field kc = type, kn = name). Names as stored:
+{keyn}
+
 Rules:
+- For a named place or a kind of key building ("the fire station", "the hospital", "Ursuline College", "nursing homes"), use kc and/or kn. For one place use kn with op "contains" and a distinctive part of its stored name, e.g. {{"field":"kn","op":"contains","value":"Fire Station"}}. Sligo University Hospital is also the ambulance base.
 - "label" is a short plain-English description of what is shown (under 70 characters), starting with a capital, no full stop, e.g. "Homes the sea reaches with 1 m of sea-level rise".
 - "say" is one short sentence (under 20 words) introducing the result without numbers, e.g. "Here are the homes that a once-a-century storm would reach around 2100."
 - Use only the field names and values listed. Category values must be copied exactly.
@@ -123,6 +131,7 @@ def ask_claude(q, c):
 
 def ask_mock(q):
     t = q.lower()
+    if "fire station" in t: return {"type": "find", "target": "b", "conditions": [{"field": "kn", "op": "contains", "value": "Fire Station"}, {"field": "cf100", "op": "<=", "value": 1}], "flood": {"src": "coast", "level": 1, "rp": 100}, "label": "The fire station, if the sea rises 1 m", "say": "This checks whether a once-a-century storm would reach the fire station around 2100."}
     if "tide" in t or "sea now" in t: return {"type": "layer", "layer": "tide", "label": "The sea now at Rosses Point", "say": "This is the sea at Rosses Point right now."}
     if "heritage" in t or "listed" in t: return {"type": "find", "target": "b", "conditions": [{"field": "nhr", "op": ">=", "value": 1}, {"field": "cf100", "op": "<=", "value": 1}], "flood": {"src": "coast", "level": 1, "rp": 100}, "label": "Heritage buildings the sea reaches 1 m higher", "say": "These historic buildings would be in a once-a-century sea flood around 2100."}
     if "school" in t: return {"type": "find", "target": "b", "conditions": [{"field": "fn", "op": "contains", "value": "School"}], "label": "Schools", "say": "Here are the schools inside the circle."}
