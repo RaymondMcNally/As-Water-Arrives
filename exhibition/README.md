@@ -11,32 +11,34 @@ One computer, four displays: the touch monitor, two projectors (Epson EB-W06) an
 
 All the windows must be open in the **same Chrome profile on the same computer**. The computer needs a display output for each: four with the story screen (touch monitor, two projectors, large monitor), three without it. Use the Dell Precision (check its graphics card has four outputs; most workstation cards have four DisplayPorts), or a USB-C/DisplayLink adaptor for the large monitor, which only shows text and pictures. A standard M-series Mac mini drives only two.
 
-## Hanging the projectors
-The model is 1.64 m across. Each EB-W06 at its widest zoom throws a picture 1/1.30 of its height above the table, at 16:10.
+## The projector rig (mirrors)
+The EB-W06 is a lamp projector and its manual warns against tilting it more than 30°, so it cannot point straight down. Both projectors sit **level on one 18 mm ply board** above the model, facing each other across a slot in the middle of the board. Each one shines into a **front-surface mirror at 41.5°**; the two mirrors stand back to back over Lady Erin and turn the light down through the slot. Full drawings and dimensions: *Sligo Model Projector Rig, Construction & Setup Manual*.
 
 | | Projector 1 | Projector 2 |
 |---|---|---|
-| Over | the north half | the south half |
-| Lens above the table | about 2.3 m | about 2.3 m |
-| Lens position | 290 mm north of Lady Erin | 290 mm south of Lady Erin |
-| Picture on the table | about 1.77 × 1.11 m, long side east–west | the same |
+| Lights | the north half | the south half |
+| Sits | 230 mm north of Lady Erin, facing south | 230 mm south of Lady Erin, facing north |
+| Lens above the table | 2250 mm (board top 2205 mm) | the same |
+| Lens as seen in the mirror (enter these) | 2450 mm high, 55 mm north | 2450 mm high, 55 mm south (−55) |
+| Picture on the table | about 1.74 m wide, from 140 mm south of Lady Erin to 980 mm north | mirrored |
+| Projector menu | Projection: **Rear** | Projection: **Rear** |
 
-The two pictures overlap by about 0.5 m across the middle of the model; the software fades one into the other in a 200 mm band there. Detail on the model is about 1.4 mm per pixel, and brightness about twice what one projector would give.
+The pictures overlap by about 280 mm across the middle; the software fades one into the other in a 200 mm band there. Detail on the model is about 1.4 mm per pixel. Light lands almost straight down on the town centre and about 21° off vertical at the rim.
 
-Both point straight down, so check the EB-W06 manual for the angles it may be installed at. If it can't point straight down, mount it level and use a front-surface mirror at 45°; then tick the mirror image in the projector's menu. With a mirror, the lens height is measured along the light path.
+The mirrors are at 41.5°, not 45°, so that each picture leans back over the centre; at 45° there would be a dark strip through Lady Erin. The slight keystone this makes is taken out by the four pins.
 
-A **West / east** layout is also available, with both projectors turned 90° so the long side runs north–south.
+**Why Rear:** one mirror turns the picture back to front. *Rear* flips it back. Projector 2 then sees the model upside down (south at the top of its picture), which the pins handle.
 
 ## Setting up
 1. Lay out the 52 tiles. The grid letters run A–H west to east and the numbers 1–8 north to south. Lady Erin is where D4, E4, D5 and E5 meet.
-2. Hang the projectors as above and connect each as an **extended** display, not mirrored.
+2. Centre and level the board over Lady Erin (plumb lines, see the manual), fit the mirrors, set both projectors to **Projection: Rear**, and connect each as an **extended** display, not mirrored.
 3. Start everything with `start-exhibition.command` (Mac) or `start-exhibition.bat` (Windows). Edit the address, `PROJECTORS` and the display positions at the top of the file first.
 4. Calibrate once, from the kiosk: hold the faint dot in the bottom-right corner for 3 seconds, enter the PIN, then choose **Calibrate the projector**. On the Projection page:
    - under **Projectors**, choose **Two** and **North / south halves**;
    - tick **Show pins, rim, tile seams and the blend band**;
    - choose **Projector 1** (or press **1**). Its window shows four pins, **W, NW, NE, E**. Drag each to its point where the round model meets the table. NW and NE are halfway between the compass points;
-   - enter its lens height and its lens offset from Lady Erin (north is positive, so about 290). The red cross should land on Lady Erin;
-   - choose **Projector 2** (or press **2**) and do the same with **E, SE, SW, W** (offset north about −290);
+   - press **Reset these pins** (puts the pins where the mirror rig should land them), then enter its lens height **2450** and its offset north **55**: the lens as seen in the mirror. The red cross should land on Lady Erin;
+   - choose **Projector 2** (or press **2**) and do the same with **E, SE, SW, W** (height 2450, offset north **−55**). Its picture is upside down in its own window; that is expected;
    - tick **White test**. The two pictures add up across the band between the dashed lines. If the band looks brighter than the rest, raise **Projector gamma**; if darker, lower it. Move the **seam** a little if it falls on a busy street.
 
    Set both projectors to the same colour mode and brightness in their own menus first, so the halves match. The calibration is saved in that browser profile.

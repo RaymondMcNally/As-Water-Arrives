@@ -34,15 +34,20 @@
   };
   const RIG0 = {
     one: [{ h: 3600, nx: 0, ny: 0 }],
-    ns: [{ h: 2300, nx: 0, ny: 290 }, { h: 2300, nx: 0, ny: -290 }],
+    // Mirror rig (Dec 2026): both projectors level on one board, facing each other, each turned down by a 41.5° mirror.
+    // h, nx, ny are the lens as seen in the mirror (the virtual lens); pcy is where the middle of the picture lands, pw its
+    // width on the table; rot: projector 2 sees the model turned 180°. Both projectors set to Projection: Rear.
+    ns: [{ h: 2450, nx: 0, ny: 55, pcy: 420, pw: 1740 }, { h: 2450, nx: 0, ny: -55, pcy: -420, pw: 1740, rot: 1 }],
     ew: [{ h: 2300, nx: -290, ny: 0 }, { h: 2300, nx: 290, ny: 0 }]
   };
   const pinXY = b => { const a = (90 - b) * Math.PI / 180; return [CX + R * Math.cos(a), CY + R * Math.sin(a)]; };
   // where the pins should land if the projector hangs level over (nx, ny), so the first image is close
   function defPins(m, i, r) {
-    const W = r.h / THROW, H = W / ASPECT, [U, V] = m === 'ew' ? [[0, 1], [1, 0]] : [[1, 0], [0, -1]];
+    const W = r.pw || r.h / THROW, H = W / ASPECT, k = r.rot ? -1 : 1;
+    const [U, V] = (m === 'ew' ? [[0, 1], [1, 0]] : [[1, 0], [0, -1]]).map(a => a.map(x => x * k));
+    const ox = r.pcx ?? r.nx, oy = r.pcy ?? r.ny;               // the middle of the picture (under the lens unless a mirror moves it)
     return PINS[m][i].map(([, b]) => {
-      const [E, N] = pinXY(b), dx = (E - CX) * MM - r.nx, dy = (N - CY) * MM - r.ny, cl = x => Math.min(.98, Math.max(.02, x));
+      const [E, N] = pinXY(b), dx = (E - CX) * MM - ox, dy = (N - CY) * MM - oy, cl = x => Math.min(.98, Math.max(.02, x));
       return [cl(.5 + (dx * U[0] + dy * U[1]) / W), cl(.5 + (dx * V[0] + dy * V[1]) / H)];
     });
   }
@@ -497,9 +502,9 @@
     one: ['Hang the projector pointing straight down over Lady Erin, the centre of the model, with the lens about 3.6 m above the table (Epson EB-W06).',
       'Drag the four pins <b>N, E, S, W</b> onto the points where the round model meets the table.',
       'Measure the lens height above the table. If the red centre cross misses Lady Erin, adjust the offsets.'],
-    ns: ['Hang projector 1 over the north half and projector 2 over the south half, both pointing straight down with the long side of the picture east–west, lenses about 2.3 m above the table and about 290 mm either side of Lady Erin.',
+    ns: ['Both projectors sit level on the board above the model, facing each other, and each is turned down by a mirror at 41.5°: projector 1 lights the north half, projector 2 the south half. In each projector\'s menu set <b>Projection: Rear</b> to undo the mirror\'s flip, then press <b>Reset these pins</b> for each projector.',
       'Open both projector windows and drag each one onto its projector. Calibrate one at a time (keys <b>1</b> and <b>2</b>): projector 1 uses pins <b>W, NW, NE, E</b>; projector 2 uses <b>E, SE, SW, W</b>, all on the foot of the model.',
-      'Enter each lens height and its offset from Lady Erin. Both red crosses should land on Lady Erin.',
+      'Lens height and offset are the lens as seen in the mirror: about 2450 mm above the table, and 55 mm north of Lady Erin for projector 1 (−55 for projector 2). Both red crosses should land on Lady Erin; if one misses, nudge its offset.',
       'Tick <b>White test</b> and adjust the gamma until the band between the dashed lines is as bright as the rest. Move the seam off a busy street if you like.'],
     ew: ['Hang projector 1 over the west half and projector 2 over the east half, both pointing straight down and turned 90°, so the long side of each picture runs north–south. Lenses about 2.3 m above the table, about 290 mm either side of Lady Erin.',
       'Open both projector windows and drag each one onto its projector. Calibrate one at a time (keys <b>1</b> and <b>2</b>): projector 1 uses pins <b>S, SW, NW, N</b>; projector 2 uses <b>N, NE, SE, S</b>, all on the foot of the model.',
