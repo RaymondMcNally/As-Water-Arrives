@@ -36,7 +36,8 @@
     one: [{ h: 3600, nx: 0, ny: 0 }],
     // Mirror rig (Dec 2026): both projectors level on one board, facing each other, each turned down by a 41.5° mirror.
     // h, nx, ny are the lens as seen in the mirror (the virtual lens); pcy is where the middle of the picture lands, pw its
-    // width on the table; rot: projector 2 sees the model turned 180°. Both projectors set to Projection: Rear.
+    // width on the table; rot: projector 2 sees the model turned 180°. Both projectors set to Projection: Rear,
+    // or left on Front with flip on: the projector window then mirrors its own picture left–right, which is what Rear does.
     ns: [{ h: 2450, nx: 0, ny: 55, pcy: 420, pw: 1740 }, { h: 2450, nx: 0, ny: -55, pcy: -420, pw: 1740, rot: 1 }],
     ew: [{ h: 2300, nx: -290, ny: 0 }, { h: 2300, nx: 290, ny: 0 }]
   };
@@ -336,6 +337,7 @@
     mask.renderOrder = 1; scene.add(mask);
     const oc = overlay.getContext('2d'); let wpx = 2, hpx = 2, fcur = null, pxm = 1, buses = [], typ = null, typScr = null, flow = [];
     const live = () => which() < S.n;
+    const flipped = () => OUT && live() && !!rig(which()).flip;   // only the projector window is mirrored; the preview stays as the software sees it
     function rez() { for (let j = 0; j <= NM; j++) for (let i = 0; i <= NM; i++) zz[j * (NM + 1) + i] = zAt(X0 + i / NM * SZ, Y0 + j / NM * SZ); warp(); }
     function warp() {
       if (!live()) { draw(); return; }
@@ -354,7 +356,7 @@
       Rr.setSize(wpx, hpx, false); overlay.width = wpx; overlay.height = hpx;
       cam.left = 0; cam.right = wpx; cam.top = 0; cam.bottom = hpx; cam.updateProjectionMatrix(); warp();
     }
-    function draw() { if (live()) Rr.render(scene, cam); else Rr.clear(); handles(); }
+    function draw() { const t = flipped() ? 'scaleX(-1)' : ''; if (canvas.style.transform !== t) canvas.style.transform = overlay.style.transform = t; if (live()) Rr.render(scene, cam); else Rr.clear(); handles(); }
     function handles() {
       oc.clearRect(0, 0, wpx, hpx); overlay.style.pointerEvents = S.cal && live() ? 'auto' : 'none';
       const fs = Math.round(Math.max(12, Math.min(wpx, hpx) * .025));
@@ -394,14 +396,15 @@
       });
     }
     let drag = -1, sel = 0;
+    const fx = x => flipped() ? 1 - x : x;                        // pointer position on a mirrored window back to picture coordinates
     overlay.addEventListener('pointerdown', e => {
-      if (!S.cal || !live()) return; const b = overlay.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+      if (!S.cal || !live()) return; const b = overlay.getBoundingClientRect(), x = fx((e.clientX - b.left) / b.width), y = (e.clientY - b.top) / b.height;
       let best = -1, bd = 1e9; rig(which()).pins.forEach(([u, v], i) => { const d = Math.hypot((u - x) * b.width, (v - y) * b.height); if (d < bd) { bd = d; best = i; } });
       if (bd < 70) { drag = sel = best; overlay.setPointerCapture(e.pointerId); e.preventDefault(); handles(); }
     });
-    overlay.addEventListener('pointermove', e => { if (drag < 0) return; const b = overlay.getBoundingClientRect(); rig(which()).pins[drag] = [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; calChanged(); });
+    overlay.addEventListener('pointermove', e => { if (drag < 0) return; const b = overlay.getBoundingClientRect(); rig(which()).pins[drag] = [fx((e.clientX - b.left) / b.width), (e.clientY - b.top) / b.height]; calChanged(); });
     overlay.addEventListener('pointerup', () => { if (drag >= 0) { drag = -1; calChanged(true); } });
-    const nudge = (dx, dy) => { if (!live()) return; const p = rig(which()).pins; p[sel] = [p[sel][0] + dx / wpx, p[sel][1] + dy / hpx]; calChanged(true); };
+    const nudge = (dx, dy) => { if (!live()) return; if (flipped()) dx = -dx; const p = rig(which()).pins; p[sel] = [p[sel][0] + dx / wpx, p[sel][1] + dy / hpx]; calChanged(true); };
     new ResizeObserver(resize).observe(wrap);
     const v = { warp, rez, draw, nudge, texUpdate() { t3.needsUpdate = true; draw(); }, setBuses(list) { buses = list; handles(); }, setTypical(list) { typ = list; handles(); }, setFlow(list) { flow = list; } };
     views.push(v); return v;
@@ -488,6 +491,9 @@
   const rnum = (id, key) => { const el = $(id); el.onchange = () => { rig(edit)[key] = +el.value; calChanged(true); }; };
   const num = (id, key, geo) => { const el = $(id); el.onchange = () => { S[key] = +el.value; changed(geo); }; };
   rnum('#h', 'h'); rnum('#nx', 'nx'); rnum('#ny', 'ny');
+  // mirror in software instead of the projector's Projection: Rear. Turning it on or off puts the pins back to their starting places,
+  // which assume the picture is un-mirrored, so they land close to their compass points and move the same way as the mouse.
+  $('#flip').onchange = e => { const m = mode(), i = Math.min(edit, S.n - 1), r = S.rigs[m][i]; r.flip = e.target.checked; r.pins = defPins(m, i, r); calChanged(true); syncUI(); };
   num('#blend', 'blend'); num('#seam', 'seam'); num('#gamma', 'gamma');
   num('#base', 'base', true); num('#datum', 'datum', true); num('#vex', 'vex', true);
   $('#cal').onchange = e => { S.cal = e.target.checked; changed(); };
@@ -502,7 +508,7 @@
     one: ['Hang the projector pointing straight down over Lady Erin, the centre of the model, with the lens about 3.6 m above the table (Epson EB-W06).',
       'Drag the four pins <b>N, E, S, W</b> onto the points where the round model meets the table.',
       'Measure the lens height above the table. If the red centre cross misses Lady Erin, adjust the offsets.'],
-    ns: ['Both projectors sit level on the board above the model, facing each other, and each is turned down by a mirror at 41.5°: projector 1 lights the north half, projector 2 the south half. In each projector\'s menu set <b>Projection: Rear</b> to undo the mirror\'s flip, then press <b>Reset these pins</b> for each projector.',
+    ns: ['Both projectors sit level on the board above the model, facing each other, and each is turned down by a mirror at 41.5°: projector 1 lights the north half, projector 2 the south half. Each mirror flips the picture. Either set <b>Projection: Rear</b> in each projector\'s menu and press <b>Reset these pins</b>, or leave the projectors on <b>Front</b> and tick <b>Mirror this projector\'s picture</b> for each projector (not both).',
       'Open both projector windows and drag each one onto its projector. Calibrate one at a time (keys <b>1</b> and <b>2</b>): projector 1 uses pins <b>W, NW, NE, E</b>; projector 2 uses <b>E, SE, SW, W</b>, all on the foot of the model.',
       'Lens height and offset are the lens as seen in the mirror: about 2450 mm above the table, and 55 mm north of Lady Erin for projector 1 (−55 for projector 2). Both red crosses should land on Lady Erin; if one misses, nudge its offset.',
       'Tick <b>White test</b> and adjust the gamma until the band between the dashed lines is as bright as the rest. Move the seam off a busy street if you like.'],
@@ -523,7 +529,7 @@
     $('#seamLbl').firstChild.textContent = S.split === 'ns' ? 'Seam, mm north of Lady Erin' : 'Seam, mm west of Lady Erin';
     $('#calWho').textContent = two ? `Projector ${pi + 1}` : 'The projector';
     $('#steps').innerHTML = STEPS[m].map(s => `<li>${s}</li>`).join('');
-    $('#cal').checked = S.cal; $('#test').checked = S.test; $('#follow').checked = S.follow; $('#bright').value = Math.round(S.bright * 100);
+    $('#flip').checked = !!r.flip; $('#cal').checked = S.cal; $('#test').checked = S.test; $('#follow').checked = S.follow; $('#bright').value = Math.round(S.bright * 100);
     $('#layers').querySelectorAll('[data-l]').forEach(c => { c.checked = !!S.layers[c.dataset.l]; c.disabled = S.follow && !!S.kiosk; });
     showCal(); link();
   }
