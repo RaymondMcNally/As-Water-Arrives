@@ -61,6 +61,7 @@
     rigs: {},                               // per set-up: [{ h, nx, ny, pins }] lens height (mm), lens offset from Lady Erin (mm, +east/+north), pins (screen 0–1)
     base: 9, datum: -3, vex: 1,             // how the tiles were printed: base slab (mm), datum (m OD) and ground exaggeration
     cal: false, test: false, follow: true, bright: 1,
+    relief: false, reliefLvl: 40,           // shaded relief under everything, whatever the kiosk shows, and how bright (0–100)
     layers: { roads: true, water: true, tide: false, arrive: false, key: false, areas: false, zoning: false, mon: false, scheme: false, relief: false, grid: false, opw: false, buses: false, traffic: false, sewer: false, watermains: false, cycle: false, planning: false, nature: false, power: false, niah: false, shore: false, land: false, newhomes: false },
     kiosk: null                             // last state from the kiosk
   };
@@ -145,7 +146,8 @@
     const L = S.follow && S.kiosk ? S.kiosk.layers : S.layers, ks = S.follow ? S.kiosk : null;
     tx.setTransform(1, 0, 0, 1, 0, 0); tx.fillStyle = S.test ? '#fff' : '#000'; tx.fillRect(0, 0, TS, TS);
     if (!S.test) {
-      if (L.relief && HS) { tx.globalAlpha = .55; tx.drawImage(HS, 0, 0, TS, TS); tx.globalAlpha = 1; }
+      const ra = S.relief ? S.reliefLvl / 100 : L.relief ? .55 : 0;   // the always-on switch sets its own brightness; otherwise the layer's .55
+      if (ra > 0 && HS) { tx.globalAlpha = ra; tx.drawImage(HS, 0, 0, TS, TS); tx.globalAlpha = 1; }
       if (L.areas && ks) { const cm = Q.areaColours(AJ.features, ks.areaKey || 'pct_ber_e_to_g'); A.forEach(a => { const c = cm.get(a.p[ks.areaKey || 'pct_ber_e_to_g']); if (c) fill(a.g, c, .9); }); }
       if (L.zoning) Z.forEach(z => fill(z.g, z.c, .8));
       if (L.water) W.forEach(g => fill(g, '#1f6fb5'));
@@ -428,7 +430,7 @@
   // ---------------------------------------------------------------- sync between windows and with the kiosk
   let syncT = 0;
   const B2 = bus(onMsg);
-  const SHARED = ['n', 'split', 'blend', 'seam', 'gamma', 'rigs', 'base', 'datum', 'vex', 'cal', 'test', 'follow', 'bright', 'layers'];
+  const SHARED = ['n', 'split', 'blend', 'seam', 'gamma', 'rigs', 'base', 'datum', 'vex', 'cal', 'test', 'follow', 'bright', 'relief', 'reliefLvl', 'layers'];
   const share = () => { const o = {}; SHARED.forEach(k2 => { o[k2] = S[k2]; }); return o; };
   function calChanged(final) { views.forEach(v => v.warp()); if (final) save(); clearTimeout(syncT); syncT = setTimeout(() => B2.send({ t: 'proj', s: share() }), final ? 0 : 30); if (!OUT) showCal(); }
   function changed(geo) { setTimeout(trafficTick, 0); save(); if (geo) views.forEach(v => v.rez()); else views.forEach(v => v.warp()); compose(); B2.send({ t: 'proj', s: share() }); if (!OUT) syncUI(); }
@@ -515,6 +517,8 @@
   $('#test').onchange = e => { S.test = e.target.checked; changed(); };
   $('#follow').onchange = e => { S.follow = e.target.checked; changed(); showKiosk(); };
   $('#bright').oninput = e => { S.bright = +e.target.value / 100; changed(); };
+  $('#relief').onchange = e => { S.relief = e.target.checked; changed(); };
+  $('#reliefLvl').oninput = e => { S.reliefLvl = +e.target.value; $('#reliefPc').textContent = S.reliefLvl + '%'; changed(); };
   $('#resetPins').onclick = () => { const m = mode(), i = Math.min(edit, S.n - 1); S.rigs[m][i] = freshRig(m, i); calChanged(true); syncUI(); };
   const LBL = { roads: 'Roads', water: 'Water today', areas: 'Census areas', zoning: 'Zoning', mon: 'Recorded monuments', scheme: 'Proposed river crossing', relief: 'Shaded relief', grid: 'Tile grid', opw: 'OPW flood maps', buses: 'Town buses (timetable)', traffic: 'Traffic (live with a TomTom key, otherwise typical)', sewer: 'Sewers (2008)', watermains: 'Water mains', cycle: 'Cycle routes', planning: 'Planning permissions', nature: 'Protected nature sites', shore: 'Shoreline of the docks (1837, 1910, 2023)', land: 'Vacant and zoned land (Council registers)', newhomes: 'New homes sold (Property Price Register)', power: 'Electricity', niah: 'Architectural heritage (NIAH)' };
   $('#layers').innerHTML = Object.keys(S.layers).filter(k2 => !(k2 in { sewer: 1, watermains: 1 }) || UT[k2]).map(k2 => `<label class="row"><input type="checkbox" data-l="${k2}"> ${LBL[k2]}</label>`).join('');
@@ -545,6 +549,7 @@
     $('#calWho').textContent = two ? `Projector ${pi + 1}` : 'The projector';
     $('#steps').innerHTML = STEPS[m].map(s => `<li>${s}</li>`).join('');
     $('#flip').checked = !!r.flip; $('#cal').checked = S.cal; $('#test').checked = S.test; $('#follow').checked = S.follow; $('#bright').value = Math.round(S.bright * 100);
+    $('#relief').checked = S.relief; $('#reliefLvl').value = S.reliefLvl; $('#reliefLvl').disabled = !S.relief; $('#reliefPc').textContent = S.reliefLvl + '%';
     $('#layers').querySelectorAll('[data-l]').forEach(c => { c.checked = !!S.layers[c.dataset.l]; c.disabled = S.follow && !!S.kiosk; });
     showCal(); link();
   }
