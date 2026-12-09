@@ -74,10 +74,25 @@
     }
   } catch (e) { }
   const mode = () => S.n === 2 ? S.split : 'one';
-  function ensure() { Object.keys(PINS).forEach(m => { S.rigs[m] = S.rigs[m] || []; PINS[m].forEach((_, i) => { if (!S.rigs[m][i] || !S.rigs[m][i].pins) S.rigs[m][i] = freshRig(m, i); }); }); }
-  ensure();
+  // north/south calibrations saved before the mirror rig (4 Dec 2026) lack pcy, pw and rot, and hold the old straight-down lens
+  const OLDRIG = { ns: [{ h: 2300, ny: 290 }, { h: 2300, ny: -290 }] };
+  function upgrade(m, i, r) {
+    const d = RIG0[m][i]; if (!('pcy' in d) || 'pcy' in r) return false;
+    const o = OLDRIG[m] && OLDRIG[m][i];
+    if (o && r.h === o.h && r.ny === o.ny && !r.nx) { r.h = d.h; r.nx = d.nx; r.ny = d.ny; }   // still the old defaults: use the mirror rig's lens
+    ['pcy', 'pw', 'rot'].forEach(k => { if (k in d) r[k] = d[k]; });
+    if (d.rot && r.flip) r.pins = defPins(m, i, r);              // its mirror switch placed the pins without the 180° turn: place them again
+    return true;
+  }
+  function ensure() {
+    let up = false;
+    Object.keys(PINS).forEach(m => { S.rigs[m] = S.rigs[m] || []; PINS[m].forEach((_, i) => { if (!S.rigs[m][i] || !S.rigs[m][i].pins) S.rigs[m][i] = freshRig(m, i); else up = upgrade(m, i, S.rigs[m][i]) || up; }); });
+    return up;
+  }
+  const upgraded = ensure();
   const rig = i => S.rigs[mode()][Math.min(i, S.n - 1)];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, S, { kiosk: S.kiosk }))); } catch (e) { } };
+  if (upgraded) save();
 
   // ---------------------------------------------------------------- data, in ITM
   const T = await terrain('dtm8m');
