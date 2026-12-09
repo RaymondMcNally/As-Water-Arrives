@@ -146,7 +146,9 @@
     const L = S.follow && S.kiosk ? S.kiosk.layers : S.layers, ks = S.follow ? S.kiosk : null;
     tx.setTransform(1, 0, 0, 1, 0, 0); tx.fillStyle = S.test ? '#fff' : '#000'; tx.fillRect(0, 0, TS, TS);
     if (!S.test) {
-      const ra = S.relief ? S.reliefLvl / 100 : L.relief ? .55 : 0;   // the always-on switch sets its own brightness; otherwise the layer's .55
+      // shaded relief under everything: following the kiosk, the kiosk's relief slider; otherwise this page's always-on switch.
+      // The relief layer, if picked, lifts it to at least .55.
+      const rl = ks && typeof ks.relief === 'number' ? ks.relief : S.relief ? S.reliefLvl : 0, ra = Math.max(rl / 100, L.relief ? .55 : 0);
       if (ra > 0 && HS) { tx.globalAlpha = ra; tx.drawImage(HS, 0, 0, TS, TS); tx.globalAlpha = 1; }
       if (L.areas && ks) { const cm = Q.areaColours(AJ.features, ks.areaKey || 'pct_ber_e_to_g'); A.forEach(a => { const c = cm.get(a.p[ks.areaKey || 'pct_ber_e_to_g']); if (c) fill(a.g, c, .9); }); }
       if (L.zoning) Z.forEach(z => fill(z.g, z.c, .8));

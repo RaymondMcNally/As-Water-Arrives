@@ -42,6 +42,9 @@
     { id: 'traffic', n: 'Traffic', s: 'Main roads, typical for the time of day', col: '#e53935', on: false }
   ];
   const DEF = () => ({ tab: 'water', src: SRC0[0], level: 3.0, ...SRC0[1], flood: WATER_ON(), preset: -1, query: null, layers: Object.fromEntries(LAYERS.map(l => [l.id, l.on])), areaKey: 'pct_ber_e_to_g', busFast: false, rp: 100, fut: 'now', planY: 2026, planOnly: false, solo: true });
+  // shaded relief under every layer: its brightness (0–100) is set on 03 On the model, kept in this browser and not reset when the kiosk goes idle
+  const RKEY = 'aiarg-relief';
+  let RL = (() => { try { const v = localStorage.getItem(RKEY); return v === null || !isFinite(+v) ? 40 : +v; } catch (e) { return 40; } })();
   let K = DEF(), touched = false, lastTouch = Date.now(), TD = { ok: false };   // TD: the sea now (live tide)
   let litB = new Set(), litA = new Set(), litP = [], planWaterOn = true, lastPQ = null, ready = false, lastL = [], lastQ = null, lastLayer = null;
   const screens = new Set();                                // story screens open (screen.html on the large monitor)
@@ -717,6 +720,9 @@
     });
   });
   $('#soloSeg').querySelectorAll('button').forEach(b => b.onclick = () => { touch(); K.solo = b.dataset.v === '1'; $('#soloSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  const showRelief = () => { $('#reliefLvl').value = RL; $('#reliefPc').textContent = RL ? RL + '%' : 'off'; };
+  showRelief();
+  $('#reliefLvl').oninput = e => { touch(); RL = +e.target.value; try { localStorage.setItem(RKEY, String(RL)); } catch (er) { } showRelief(); sendState(); };
   const syncTiles = () => { document.querySelectorAll('.k-tile').forEach(b => b.setAttribute('aria-pressed', !!K.layers[b.dataset.id])); $('#busReal').setAttribute('aria-pressed', String(!K.busFast)); $('#busFast').setAttribute('aria-pressed', String(!!K.busFast)); };
   $('#busReal').onclick = () => { touch(); K.busFast = false; syncTiles(); showLayers(); sendState(); };
   $('#busFast').onclick = () => { touch(); K.busFast = true; syncTiles(); showLayers(); sendState(); };
@@ -853,7 +859,7 @@
   // ---------------------------------------------------------------- the projector
   function sendState() {
     touched = true; screenSoon();
-    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
+    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, relief: RL, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
   }
   function onMsg(m) {
     if (m.t === 'hello' && m.who === 'out') { outs.add(m.i || 0); link(); sendState(); }

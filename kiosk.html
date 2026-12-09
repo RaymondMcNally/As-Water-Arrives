@@ -103,6 +103,10 @@
       <section class="k-pane" id="pLayers" hidden>
         <p class="k-lede">Switch layers on and off. Each one is projected onto the white model.</p>
         <div class="k-seg k-seg-sm" id="soloSeg" role="group" aria-label="How many layers" style="margin-bottom:10px"><button type="button" data-v="1" aria-pressed="true">One layer at a time</button><button type="button" data-v="0" aria-pressed="false">Combine layers</button></div>
+        <div class="k-group k-relief">
+          <span class="k-lab">Shaded relief on the model · <b id="reliefPc"></b></span>
+          <input type="range" id="reliefLvl" min="0" max="100" step="5" aria-label="Brightness of the shaded relief on the model">
+        </div>
         <div class="k-tiles" id="layerTiles"></div>
         <div class="k-group">
           <span class="k-lab">Colour the census areas by</span>
