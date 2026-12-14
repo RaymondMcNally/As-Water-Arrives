@@ -119,7 +119,7 @@ def prompt():
     return PROMPT
 
 def ask_claude(q, c):
-    body = {"model": c["model"], "max_tokens": 500, "temperature": 0,
+    body = {"model": c["model"], "max_tokens": 500,
             "system": [{"type": "text", "text": prompt(), "cache_control": {"type": "ephemeral"}}],
             "tools": [TOOL], "tool_choice": {"type": "tool", "name": "plan"},
             "messages": [{"role": "user", "content": q}]}
@@ -166,7 +166,10 @@ def answer(q):
             if not api_key(): return 503, {"ok": False, "error": "no key"}
             plan, usage = ask_claude(q, c)
     except urllib.error.HTTPError as e:
-        return 502, {"ok": False, "error": f"api {e.code}"}
+        try: msg = json.loads(e.read().decode()).get("error", {}).get("message", "")
+        except Exception: msg = ""
+        print(f"Ask the model: API error {e.code}: {msg}", flush=True)
+        return 502, {"ok": False, "error": f"api {e.code}", "detail": msg[:300]}
     except Exception as e:
         return 502, {"ok": False, "error": "offline"}
     with LOCK:
