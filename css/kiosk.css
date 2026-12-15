@@ -258,3 +258,19 @@ button, select, input { font: inherit; color: inherit }
 .k-stormbtn[aria-pressed="true"] { border-color: var(--water); background: rgba(79,195,247,.12) }
 .k-stormctl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 6px }
 .k-stormctl [aria-pressed="true"] { border-color: #ff5252; color: #ff8a80 }
+
+/* from the air, 10 December 2015 (01): Sligo County Council's flood photographs */
+.k-photos { margin: 18px 0 6px; padding-top: 14px; border-top: 1px solid var(--line) }
+.k-photos .k-sub { display: block; font: 500 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin: 10px 0 6px }
+.k-phstrip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity }
+.k-phthumb { flex: none; width: 112px; height: 74px; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #0b1a1f; cursor: pointer; scroll-snap-align: center }
+.k-phthumb img { width: 100%; height: 100%; object-fit: cover; display: block }
+.k-phthumb[aria-pressed="true"] { border-color: #ffffff }
+.k-phview { margin: 10px 0 0 }
+.k-phview img { width: 100%; height: auto; display: block; border-radius: 8px; cursor: zoom-in }
+.k-phview figcaption { margin: 6px 0 2px }
+.k-phfull { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px }
+.k-phfull[hidden] { display: none }
+.k-phfull img { max-width: 100%; max-height: calc(100% - 80px); object-fit: contain; border-radius: 6px }
+.k-phfull p { margin: 0; color: #e8f4f8; font-size: 15px; text-align: center }
+.k-phfull span { font: 500 12px var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em }

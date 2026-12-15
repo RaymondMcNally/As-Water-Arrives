@@ -402,7 +402,7 @@
     stmFrame(true);
   }
   function stmPick(j) {
-    stmStop(false); const s = SJ.storms[j]; STM.s = s; STM.on = true; STM.i = 0; STM.what = ''; K.query = null; K.preset = -1;
+    stmStop(false); phClose(false); const s = SJ.storms[j]; STM.s = s; STM.on = true; STM.i = 0; STM.what = ''; K.query = null; K.preset = -1;
     document.querySelectorAll('.k-stormbtn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.j === j));
     $('#stmCard').hidden = false; $('#stmLab').textContent = `Storm ${s.name} · ${stmYear(s)} · ${SJ.place}`;
     $('#wStats').innerHTML = ''; $('#wNote').textContent = ''; if ($('#wPlan')) $('#wPlan').hidden = true;
@@ -419,6 +419,54 @@
     $('#stmWhat').hidden = $('#stmSpring').hidden = !WHATIF;
     $('#stmOff').onclick = () => { touch(); stmStop(true); };
     $('#stmCredit').textContent = SJ.credit;
+  }
+
+  // ---------------------------------------------------------------- from the air, 10 December 2015: Sligo County Council's flood photos (data/photos2015.json, tools/make_photos2015.py)
+  // Each photo's point is where the aircraft was, not the place in the picture. Choosing a photo shows it large here and on the story
+  // screen, marks the aircraft's position on the map and the model, and leaves the water as it is. Switch: water-photos.
+  const PJ = open('water-photos') ? await getJSON('data/photos2015.json').catch(() => null) : null;
+  const PH = { i: -1 };
+  const phCur = () => PJ && PH.i >= 0 ? PJ.photos[PH.i] : null;
+  const phWhere = p => p.in ? `over the model, ${fmtN(p.d / 1000, 1)} km ${p.dir} of Lady Erin` : `${fmtN(p.d / 1000, 1)} km ${p.dir} of Lady Erin, beyond the model's edge`;
+  const phCap = p => `10 December 2015, ${p.t}: taken from about ${fmtN(p.alt)} m up, ${phWhere(p)}.`;
+  const phLite = () => { const p = phCur(); return p ? { x: p.x, y: p.y, in: p.in, alt: p.alt, t: p.t, d: p.d, dir: p.dir } : null; };
+  const phImg = () => { const p = phCur(); return p ? { file: 'img/flood2015/' + p.f, caption: phCap(p), credit: PJ.credit } : null; };
+  if (PJ) {
+    map.addSource('photos', { type: 'geojson', data: { type: 'FeatureCollection', features: PJ.photos.map((p, i) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) } });
+    map.addLayer({ id: 'photos', type: 'circle', source: 'photos', layout: { visibility: 'none' }, paint: { 'circle-radius': ['case', ['==', ['get', 'i'], -1], 9, 4.5], 'circle-color': ['case', ['==', ['get', 'i'], -1], '#ffffff', '#ffd27a'], 'circle-stroke-color': '#050d10', 'circle-stroke-width': 1.2, 'circle-opacity': .9 } });
+    map.on('click', 'photos', e => { touch(); phShow(e.features[0].properties.i); });
+  }
+  function phMap() {
+    if (!PJ) return;
+    map.setLayoutProperty('photos', 'visibility', PH.i >= 0 ? 'visible' : 'none');
+    map.setPaintProperty('photos', 'circle-radius', ['case', ['==', ['get', 'i'], PH.i], 10, 4.5]);
+    map.setPaintProperty('photos', 'circle-color', ['case', ['==', ['get', 'i'], PH.i], '#ffffff', '#ffd27a']);
+  }
+  function phShow(i) {
+    if (!PJ) return;
+    PH.i = Math.max(0, Math.min(PJ.photos.length - 1, i)); const p = phCur();
+    $('#phView').hidden = false; $('#phImg').src = 'img/flood2015/' + p.f; $('#phImg').alt = 'Sligo from the air, ' + phCap(p);
+    $('#phCap').innerHTML = `${esc(phCap(p))} <span class="k-dim">${esc(PJ.credit)} · ${PH.i + 1} of ${PJ.photos.length}</span>`;
+    document.querySelectorAll('.k-phthumb').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === PH.i));
+    document.querySelector(`.k-phthumb[data-i="${PH.i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    phMap(); map.easeTo({ center: [p.lon, p.lat], zoom: Math.min(map.getZoom(), 13.4), duration: 600 });
+    sendState(); screenSoon();
+  }
+  function phClose(send = true) {
+    if (!PJ || PH.i < 0) return; PH.i = -1; $('#phView').hidden = true; $('#phFull').hidden = true;
+    document.querySelectorAll('.k-phthumb').forEach(b => b.setAttribute('aria-pressed', 'false')); phMap();
+    if (send) { sendState(); screenSoon(); }
+  }
+  if (PJ && PJ.photos.length) {
+    $('#photos').hidden = false;
+    const strip = g => PJ.photos.map((p, i) => [p, i]).filter(([p]) => p.g === g).map(([p, i]) => `<button type="button" class="k-phthumb" data-i="${i}" aria-pressed="false" aria-label="Photo ${i + 1}, ${esc(phWhere(p))}"><img loading="lazy" src="img/flood2015/t/${esc(p.f)}" alt=""></button>`).join('');
+    $('#phGroups').innerHTML = Object.entries(PJ.groups).map(([g, n]) => `<span class="k-sub">${esc(n)} <small>(${PJ.photos.filter(p => p.g === g).length})</small></span><div class="k-phstrip">${strip(g)}</div>`).join('');
+    document.querySelectorAll('.k-phthumb').forEach(b => b.onclick = () => { touch(); +b.dataset.i === PH.i ? phClose() : phShow(+b.dataset.i); });
+    $('#phPrev').onclick = () => { touch(); phShow(PH.i - 1); }; $('#phNext').onclick = () => { touch(); phShow(PH.i + 1); };
+    $('#phOff').onclick = () => { touch(); phClose(); };
+    $('#phImg').onclick = () => { touch(); $('#phFullImg').src = $('#phImg').src; $('#phFullCap').textContent = phCap(phCur()) + ' ' + PJ.credit; $('#phFull').hidden = false; };
+    $('#phFull').onclick = () => { touch(); $('#phFull').hidden = true; };
+    $('#phNote').textContent = PJ.note;
   }
 
   // ---------------------------------------------------------------- what's lit: buildings, areas, flood
@@ -537,6 +585,7 @@
   }
   function water(on = true) {
     if (STM.on) stmStop(false);
+    phClose(false);
     K.flood = on; K.query = null; K.preset = -1;
     setLevelUI(); showFlood();
     const r = waterReached(), s = summary(D, r), f = FJ.features.find(x => isMine(x.properties));
@@ -594,6 +643,7 @@
   }
   function ask(i) {
     if (STM.on) stmStop(false);
+    phClose(false);
     const p = PRESETS[i]; K.preset = i;
     const r = run(D, p.q);
     K.query = { tgt: r.tgt, label: p.n };
@@ -947,7 +997,7 @@
   // ---------------------------------------------------------------- the projector
   function sendState() {
     touched = true; screenSoon();
-    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, relief: RL, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, storm: stormLite(), key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
+    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, relief: RL, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, storm: stormLite(), photo: phLite(), key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
   }
   function onMsg(m) {
     if (m.t === 'hello' && m.who === 'out') { outs.add(m.i || 0); link(); sendState(); }
@@ -992,6 +1042,7 @@
   function touch() { lastTouch = Date.now(); }
   ['pointerdown', 'keydown', 'wheel'].forEach(t => addEventListener(t, touch, { passive: true }));
   function reset() {
+    phClose(false);
     K = DEF(); lastLayer = null; lastQ = null; touched = false; $('#insp').hidden = true; $('#pinModal').hidden = true;
     document.querySelectorAll('.k-preset').forEach(b => b.setAttribute('aria-pressed', 'false'));
     $('#result').innerHTML = '<span class="k-dim">Pick a question. The answer lights up on the model.</span>';
@@ -1167,7 +1218,8 @@
       if (K.flood) { const f = floodInfo(); o.water = f.water; if (!o.stats) o.stats = f.stats; if (!o.chart) o.chart = f.chart; }
     } else if (K.flood) { topic = K.src; o = floodInfo(); }
     else { topic = 'welcome'; o = { h: 'As Water Arrives', text: 'A model of Sligo at 1:2500, one Irish mile from Lady Erin. Use the screen beside it to raise the water, switch on the town\'s layers and ask it questions. What you choose is projected onto the model and explained here.' }; }
-    o.topic = topic; o.img = IMG[topic] || null; return o;
+    if (phCur()) { const p = phCur(); topic = 'photo'; o = { h: 'Sligo from the air, 10 December 2015', text: `Sligo County Council photographed the county's floods from an aircraft five days after Storm Desmond. ${phCap(p)} The white dot on the model marks where the aircraft was; the place in the picture is usually a few hundred metres to 2 km from it.`, stats: [st(p.t, 'Irish time, 10 Dec 2015', 1), st(fmtN(p.alt) + ' m', 'height of the aircraft'), st(fmtN(p.d / 1000, 1) + ' km', `${p.dir} of Lady Erin`)] }; }
+    o.topic = topic; o.img = topic === 'photo' ? phImg() : IMG[topic] || null; return o;
   }
   let scrT = 0, snapT = 0;
   function screenSoon() { if (!screens.size) return; clearTimeout(scrT); scrT = setTimeout(() => screenSend(), 300); }

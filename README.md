@@ -32,6 +32,11 @@ Under **01 Water arrives**, **Past storms at Rosses Point** replays six named st
 
 `tools/make_storms.py .` rebuilds `data/storms.json`; add a storm to its `STORMS` list with its official name and its own dates (UTC). Sligo gauge data start in October 2017. Admin switches: **Past storms at Rosses Point** (`water-storms`, under From the sea) and **the "what if" buttons** (`water-storms-whatif`).
 
+## From the air, 10 December 2015
+At the foot of **01 Water arrives**, 76 of Sligo County Council's aerial flood photographs, taken five days after Storm Desmond, in two strips: **Over the town** (40) and **Just south of the model: Carraroe and Ballydoogan** (36). Touching one shows it large (touch again for full screen), puts it on the story screen with its time, height and distance from Lady Erin, and marks where the aircraft was on the kiosk map and the model. If the aircraft was outside the circle, the projector puts a pointer at the rim. The photos' GPS is the aircraft's position, not the place in the picture. Credit: © Sligo County Council.
+
+`tools/make_photos2015.py <folder> .` rebuilds `img/flood2015/` (1600 px and 360 px thumbnails) and `data/photos2015.json` from Ray's web copies (`Towns/Sligo Flood Photography/Web/web`), keeping photos taken within 4.5 km of Lady Erin. Admin switch: **From the air, 10 December 2015** (`water-photos`).
+
 ## Sea-level rise
 `tools/make_opw_future.py` clips the OPW's national coastal flood maps (2021: present day, and future scenarios +0.5 to +2.0 m for about 2100) and the river's mid-range and high-end future extents to the circle (`data/opw_future.json`) and gives each building the smallest rise that reaches it (`cf2`, `cf20`, `cf100`) and its future river band (`om`, `oh`). The kiosk's **Sea-level rise** choice steps through them.
 

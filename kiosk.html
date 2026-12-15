@@ -80,6 +80,17 @@
         <div class="k-stats" id="wStats"></div>
         <p class="k-note" id="wNote"></p>
         <div class="k-plan" id="wPlan" hidden></div>
+        <div class="k-photos" id="photos" hidden>
+          <span class="k-lab">From the air · 10 December 2015</span>
+          <p class="k-small">Five days after Storm Desmond, Sligo County Council photographed the county's floods from an aircraft. Touch a photo to see it large; the dot on the map and the model shows where the aircraft was.</p>
+          <div id="phGroups"></div>
+          <figure class="k-phview" id="phView" hidden>
+            <img id="phImg" alt="">
+            <figcaption class="k-small" id="phCap"></figcaption>
+            <div class="k-stormctl"><button type="button" class="k-btn k-btn-sm" id="phPrev">Previous</button><button type="button" class="k-btn k-btn-sm" id="phNext">Next</button><button type="button" class="k-btn k-btn-sm" id="phOff">Close</button></div>
+            <p class="k-note" id="phNote"></p>
+          </figure>
+        </div>
         <button type="button" class="k-btn" id="wOff">Take the water away</button>
       </section>
 
@@ -268,5 +279,6 @@
 <script src="js/arrive.js"></script>
 <script src="js/access.js"></script>
 <script src="js/kiosk.js"></script>
+<div class="k-phfull" id="phFull" hidden><img id="phFullImg" alt=""><p id="phFullCap"></p><span>Touch to close</span></div>
 </body>
 </html>

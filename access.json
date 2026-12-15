@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-15T19:50:00Z",
+ "updated": "2026-12-15T21:00:00Z",
  "message": "This part of the exhibition opens later.",
  "items": [
   {
@@ -90,6 +90,15 @@
    "from": "",
    "note": "",
    "parent": "water-storms"
+  },
+  {
+   "id": "water-photos",
+   "group": "01 Water arrives",
+   "label": "From the air, 10 December 2015 (Sligo County Council flood photos)",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "tab-water"
   },
   {
    "id": "water-planning",
@@ -410,6 +419,7 @@
     "src-coast",
     "water-storms",
     "water-storms-whatif",
+    "water-photos",
     "water-planning",
     "ask-water",
     "ask-plan",
@@ -451,6 +461,7 @@
     "src-coast",
     "water-storms",
     "water-storms-whatif",
+    "water-photos",
     "water-planning",
     "tab-about",
     "story",
