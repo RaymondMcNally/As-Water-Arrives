@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-09T10:45:00Z",
+ "updated": "2026-12-15T19:50:00Z",
  "message": "This part of the exhibition opens later.",
  "items": [
   {
@@ -72,6 +72,24 @@
    "from": "",
    "note": "",
    "parent": "tab-water"
+  },
+  {
+   "id": "water-storms",
+   "group": "01 Water arrives",
+   "label": "Past storms at Rosses Point (replays of named storms)",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "src-sea"
+  },
+  {
+   "id": "water-storms-whatif",
+   "group": "01 Water arrives",
+   "label": "Past storms: the “what if at high tide / on a spring tide” buttons",
+   "on": true,
+   "from": "",
+   "note": "",
+   "parent": "water-storms"
   },
   {
    "id": "water-planning",
@@ -390,6 +408,8 @@
     "src-lake",
     "src-opw",
     "src-coast",
+    "water-storms",
+    "water-storms-whatif",
     "water-planning",
     "ask-water",
     "ask-plan",
@@ -429,6 +449,8 @@
     "src-lake",
     "src-opw",
     "src-coast",
+    "water-storms",
+    "water-storms-whatif",
     "water-planning",
     "tab-about",
     "story",

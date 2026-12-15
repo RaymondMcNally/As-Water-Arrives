@@ -335,6 +335,92 @@
   $('#tideCmp').onclick = () => { touch(); K.layers.tide = true; K.src = 'coast'; K.level = 0; K.rp = 100; lastLayer = 'tide'; syncTiles(); water(true); };
   if (open('layer-tide')) AW.tide.start(T => { const was = TD.ok; TD = T; tideShow(); if (ready && (K.layers.tide || was !== TD.ok)) { sendState(); if (K.layers.tide) screenSoon(); } });
 
+  // ---------------------------------------------------------------- past storms: named storms replayed from the Rosses Point gauge (data/storms.json, tools/make_storms.py)
+  // The sea follows the gauge's real readings over the storm's own dates: the nearest sea layer at or below the level is shown,
+  // and every building at or below that level turns amber. Two "what ifs" hold the storm's largest surge on that day's high
+  // tide, or on the spring tide of that fortnight. Switches: water-storms (the whole row), water-storms-whatif (the two buttons).
+  const SJ = open('water-storms') ? await getJSON('data/storms.json').catch(() => null) : null;
+  const STM = { on: false, s: null, i: 0, timer: null, what: '', lastKey: '' };
+  const WHATIF = open('water-storms-whatif');
+  const stmLevel = L => { const below = LEVELS.sea.filter(v => v <= L + 1e-9); return below.length ? below[below.length - 1] : null; };
+  const stmDate = (s, m) => new Date(Date.parse(s.from) + m * 60000);
+  const stmWhen = (s, m) => stmDate(s, m).toLocaleString('en-IE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Dublin' });
+  const stmDay = t => new Date(t).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', timeZone: 'Europe/Dublin' });
+  const stmYear = (s, m = 'long') => new Date(Date.parse(s.from) + 24 * 3600e3).toLocaleDateString('en-IE', { month: m, year: 'numeric' });
+  const stmWhatV = s => STM.what === 'spring' ? s.spring.v : STM.what === 'high' ? s.whatIf : null;
+  function stmSvg(s, i, { w = 600, h = 190, big = false } = {}) {
+    const ser = s.series, m0 = ser[0][0], m1 = ser[ser.length - 1][0], wv = stmWhatV(s), vals = ser.map(r => r[1]).concat(ser.map(r => r[1] - r[2]));
+    const vmin = Math.min(-2.5, ...vals), vmax = Math.max(AW.tide.STORM_100, wv || 0, ...vals) + .9, [L, R, Tp, B] = big ? [56, 18, 30, 34] : [40, 10, 22, 24], fs = big ? 18 : 11;
+    const X = m => L + (w - L - R) * (m - m0) / (m1 - m0 || 1), Y = v => Tp + (h - Tp - B) * (vmax - v) / (vmax - vmin);
+    const line = a => a.map(([m, v], k) => `${k ? 'L' : 'M'}${X(m).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+    const tideL = line(ser.map(r => [r[0], r[1] - r[2]])), obsL = line(ser.filter((r, k) => k <= i).map(r => [r[0], r[1]]));
+    const grid = [-2, -1, 0, 1, 2, 3, 4].filter(v => v >= vmin && v <= vmax).map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d3b45"/><text x="${L - 6}" y="${Y(v) + fs / 3}" text-anchor="end" font-size="${fs}" style="fill:#7d969d">${v}</text>`).join('');
+    const days = []; for (let m = m0; m <= m1; m += 60) { const d = stmDate(s, m); if (d.getUTCHours() === 0) days.push(`<text x="${X(m)}" y="${h - 6}" text-anchor="middle" font-size="${fs}" style="fill:#7d969d">${d.toLocaleDateString('en-IE', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</text><line x1="${X(m)}" x2="${X(m)}" y1="${Tp}" y2="${h - B}" stroke="#1d3b45"/>`); }
+    const cur = ser[Math.min(i, ser.length - 1)];
+    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Storm ${esc(s.name)}: water level at ${esc(SJ.place)}">${grid}${days.join('')}
+      <line x1="${L}" x2="${w - R}" y1="${Y(AW.tide.STORM_100)}" y2="${Y(AW.tide.STORM_100)}" stroke="#ff8a3d" stroke-dasharray="6 5"/>
+      <text x="${w - R}" y="${Y(AW.tide.STORM_100) + fs + 3}" text-anchor="end" font-size="${fs}" style="fill:#ff8a3d">once-a-century storm tide today, ${fmtN(AW.tide.STORM_100, 1)} m</text>
+      <path d="${tideL}" fill="none" stroke="#7fb3c8" stroke-width="${big ? 2 : 1.4}" stroke-dasharray="4 4"/>
+      <path d="${obsL}" fill="none" stroke="#4fc3f7" stroke-width="${big ? 4 : 2.6}"/>
+      ${wv != null ? `<line x1="${L}" x2="${w - R}" y1="${Y(wv)}" y2="${Y(wv)}" stroke="#ff5252" stroke-width="2"/><text x="${L + 4}" y="${Y(wv) - 5}" font-size="${fs}" style="fill:#ff5252">${STM.what === 'spring' ? 'on a spring tide' : 'at high tide'}: ${fmtN(wv, 2)} m</text>` : ''}
+      <circle cx="${X(cur[0])}" cy="${Y(wv != null ? wv : cur[1])}" r="${big ? 8 : 5}" fill="#e8f4f8"/>
+      <text x="${L + 4}" y="${Tp - 8}" font-size="${fs}" style="fill:#4fc3f7">— measured</text><text x="${L + (big ? 140 : 84)}" y="${Tp - 8}" font-size="${fs}" style="fill:#7fb3c8">- - the tide alone</text>
+      <text x="${L + (big ? 360 : 232)}" y="${Tp - 8}" font-size="${fs}" style="fill:#7d969d">m OD (Malin Head)</text></svg>`;
+  }
+  const stmNow = () => { const s = STM.s; if (!s) return null; const r = s.series[Math.min(STM.i, s.series.length - 1)], wv = stmWhatV(s); return { m: r[0], v: wv != null ? wv : r[1], surge: wv != null ? s.maxSurge.v : r[2] }; };
+  const stormLite = () => { if (!STM.on || !STM.s) return null; const n = stmNow(); return { name: STM.s.name, when: STM.what === 'spring' ? 'what if: on a spring tide' : STM.what === 'high' ? 'what if: at high tide' : stmWhen(STM.s, n.m), v: n.v, surge: n.surge, at: AW.tide.LABEL_AT }; };
+  function stmFrame(force) {
+    const s = STM.s, n = stmNow(), lv = stmLevel(n.v);
+    K.src = 'sea'; K.flood = lv != null; if (lv != null) K.level = lv;
+    const r = run(D, { target: 'b', conditions: [{ field: 'fs', op: '<=', value: n.v }, { field: 'fs', op: '>=', value: 0.6 }] }), sm = summary(D, r);   // fs under 0.6: standing in the water already (piers, tanks)
+    if (K.flood) setLevelUI(); showFlood(); setLit('b', r.ids);
+    $('#stmV').textContent = `${fmtN(n.v, 2)} m OD`;
+    $('#stmChart').innerHTML = stmSvg(s, STM.i);
+    const over = v => v > AW.tide.STORM_100 ? `, above today's once-a-century storm tide (${fmtN(AW.tide.STORM_100, 1)} m)` : '';
+    $('#stmTxt').innerHTML = STM.what === 'spring'
+      ? (s.spring.v <= s.whatIf + .02 ? `Storm ${esc(s.name)} already came at the top of that fortnight's tides: its high tide on the day (${fmtN(s.highTide, 2)} m) was as big as the spring tide. With its largest surge (${fmtN(s.maxSurge.v, 2)} m) on that tide, the sea at ${esc(SJ.place)} would have reached about <b>${fmtN(s.spring.v, 2)} m OD</b>${over(s.spring.v)}. <b>${fmtN(sm.count)}</b> buildings stand at or below that level.` : `If Storm ${esc(s.name)}'s largest surge (${fmtN(s.maxSurge.v, 2)} m) had come on the spring tide of that fortnight (${esc(stmDay(s.spring.t))}, ${fmtN(s.spring.tide, 2)} m), the sea at ${esc(SJ.place)} would have reached about <b>${fmtN(s.spring.v, 2)} m OD</b>${over(s.spring.v)}. <b>${fmtN(sm.count)}</b> buildings stand at or below that level.`)
+      : STM.what === 'high'
+      ? `If Storm ${esc(s.name)}'s largest surge (${fmtN(s.maxSurge.v, 2)} m) had come on that day's high tide (${fmtN(s.highTide, 2)} m), the sea at ${esc(SJ.place)} would have reached about <b>${fmtN(s.whatIf, 2)} m OD</b>${over(s.whatIf)}. <b>${fmtN(sm.count)}</b> buildings stand at or below that level.`
+      : `${esc(stmWhen(s, n.m))}: the sea at ${esc(SJ.place)} is <b>${fmtN(n.v, 2)} m OD</b>${n.surge != null ? `, ${fmtN(Math.abs(n.surge), 2)} m ${n.surge >= 0 ? 'above' : 'below'} the tide alone` : ''}. <b>${fmtN(sm.count)}</b> buildings stand at or below the water.`;
+    if (STM.what) $('#stmTxt').innerHTML += ' An indication only: surge and tide interact, so they do not simply add.';
+    $('#stmPlay').textContent = STM.timer ? 'Pause' : (STM.i >= s.series.length - 1 && !STM.what ? 'Play again' : 'Play');
+    $('#stmWhat').setAttribute('aria-pressed', STM.what === 'high'); $('#stmSpring').setAttribute('aria-pressed', STM.what === 'spring');
+    const key = `${K.flood}|${K.level}|${r.ids.length}|${Math.floor(STM.i / 6)}|${STM.what}`;
+    if (force || key !== STM.lastKey) { STM.lastKey = key; showLayers(); sendState(); }
+  }
+  function stmStop(clear = true) {
+    clearInterval(STM.timer); STM.timer = null; if (!STM.on) return;
+    STM.on = false; STM.what = ''; document.querySelectorAll('.k-stormbtn').forEach(b => b.setAttribute('aria-pressed', 'false')); $('#stmCard').hidden = true;
+    if (clear) { K.flood = false; showFlood(); setLit('b', []); showLayers(); sendState(); }
+  }
+  function stmPlay() {
+    const s = STM.s; if (!s) return;
+    if (STM.timer) { clearInterval(STM.timer); STM.timer = null; stmFrame(true); return; }
+    STM.what = ''; if (STM.i >= s.series.length - 1) STM.i = 0;
+    const per = Math.max(60, Math.round(36000 / s.series.length));            // the whole storm in about 36 seconds
+    STM.timer = setInterval(() => { touch(); STM.i++; if (STM.i >= s.series.length - 1) { STM.i = s.series.length - 1; clearInterval(STM.timer); STM.timer = null; } stmFrame(); }, per);
+    stmFrame(true);
+  }
+  function stmPick(j) {
+    stmStop(false); const s = SJ.storms[j]; STM.s = s; STM.on = true; STM.i = 0; STM.what = ''; K.query = null; K.preset = -1;
+    document.querySelectorAll('.k-stormbtn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.j === j));
+    $('#stmCard').hidden = false; $('#stmLab').textContent = `Storm ${s.name} · ${stmYear(s)} · ${SJ.place}`;
+    $('#wStats').innerHTML = ''; $('#wNote').textContent = ''; if ($('#wPlan')) $('#wPlan').hidden = true;
+    $('#stmNote').textContent = (s.note ? s.note + ' ' : '') + `Peak ${fmtN(s.peak.v, 2)} m OD at ${stmWhen(s, s.peak.m)}; largest surge ${fmtN(s.maxSurge.v, 2)} m. The gauge measures still water: waves and spray over the quay walls are not shown. The model spreads that level over the ground and ignores walls, defences and drainage, so the amber buildings are those standing below the sea's level, not a record of which flooded.`;
+    stmPlay();
+  }
+  if (SJ && SJ.storms && SJ.storms.length && open('src-sea') && LEVELS.sea.length) {
+    $('#storms').hidden = false; $('#stmHead').textContent = `Past storms at ${SJ.place}`;
+    $('#stmList').innerHTML = SJ.storms.map((s, j) => `<button type="button" class="k-stormbtn" data-j="${j}" aria-pressed="false"><b>${esc(s.name)}</b><small>${esc(stmYear(s, 'short'))} · ${fmtN(s.peak.v, 1)} m</small></button>`).join('');
+    document.querySelectorAll('.k-stormbtn').forEach(b => b.onclick = () => { touch(); stmPick(+b.dataset.j); });
+    $('#stmPlay').onclick = () => { touch(); STM.what = ''; stmPlay(); };
+    const whatTo = m => { touch(); clearInterval(STM.timer); STM.timer = null; STM.what = STM.what === m ? '' : m; if (STM.what) STM.i = STM.s.series.findIndex(r => r[0] === STM.s.maxSurge.m); stmFrame(true); };
+    $('#stmWhat').onclick = () => whatTo('high'); $('#stmSpring').onclick = () => whatTo('spring');
+    $('#stmWhat').hidden = $('#stmSpring').hidden = !WHATIF;
+    $('#stmOff').onclick = () => { touch(); stmStop(true); };
+    $('#stmCredit').textContent = SJ.credit;
+  }
+
   // ---------------------------------------------------------------- what's lit: buildings, areas, flood
   function setLit(tgt, ids) {
     map.removeFeatureState({ source: 'a' });
@@ -450,6 +536,7 @@
     return K.src === 'coast' ? `The OPW's national coastal flood maps (2021)${K.level ? ` for about 2100, with the sea ${fmtN(K.level, 1)} m higher than today (its ${RISENAME[K.level]})` : ', with today\'s sea'}, showing a storm tide with a 1-in-${K.rp} chance each year.${K.rp === 2 ? ' 1 in 2 years is not an ordinary tide: it is a high tide with a storm surge, likely to happen about every other year.' : ''}` : K.src === 'opw' ? (K.fut === 'now' ? 'OPW flood maps for the Garavogue (floodinfo.ie): the land with a 10%, 5% or 1% chance of river flooding in any one year. They model the river, not the sea.' : `OPW river flood maps for the ${FUTNAME[K.fut]} (${K.fut === 'm' ? 'about 20%' : 'about 30%'} more water in the river), at 1 in 10, 100 or 1,000 years.`) : K.src === 'sea' ? 'Sligo harbour is usually between about −1 and +2 m OD; the highest tides and surges have reached about 3 m.' : 'Lough Gill usually sits at about 3.8 m OD (lidar, 2011).';
   }
   function water(on = true) {
+    if (STM.on) stmStop(false);
     K.flood = on; K.query = null; K.preset = -1;
     setLevelUI(); showFlood();
     const r = waterReached(), s = summary(D, r), f = FJ.features.find(x => isMine(x.properties));
@@ -506,6 +593,7 @@
     }
   }
   function ask(i) {
+    if (STM.on) stmStop(false);
     const p = PRESETS[i]; K.preset = i;
     const r = run(D, p.q);
     K.query = { tgt: r.tgt, label: p.n };
@@ -859,7 +947,7 @@
   // ---------------------------------------------------------------- the projector
   function sendState() {
     touched = true; screenSoon();
-    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, relief: RL, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
+    P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, relief: RL, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, storm: stormLite(), key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
   }
   function onMsg(m) {
     if (m.t === 'hello' && m.who === 'out') { outs.add(m.i || 0); link(); sendState(); }

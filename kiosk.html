@@ -48,6 +48,18 @@
           <p class="k-small" id="tideTxt"></p>
           <button type="button" class="k-btn k-btn-sm k-btn-acc" id="tideCmp">Compare with a once-a-century storm tide</button>
         </div>
+        <div class="k-storms" id="storms" hidden>
+          <span class="k-lab" id="stmHead">Past storms</span>
+          <div class="k-stormlist" id="stmList" role="group" aria-label="Past storms"></div>
+          <div class="k-tide k-stormcard" id="stmCard" hidden>
+            <div class="k-tidehead"><span class="k-lab" id="stmLab"></span><output id="stmV"></output></div>
+            <div class="k-tidechart" id="stmChart"></div>
+            <p class="k-small" id="stmTxt"></p>
+            <div class="k-stormctl"><button type="button" class="k-btn k-btn-sm k-btn-acc" id="stmPlay">Play</button><button type="button" class="k-btn k-btn-sm" id="stmWhat" aria-pressed="false">What if it came at high tide?</button><button type="button" class="k-btn k-btn-sm" id="stmSpring" aria-pressed="false">What if it came on a spring tide?</button><button type="button" class="k-btn k-btn-sm" id="stmOff">Stop</button></div>
+            <p class="k-note" id="stmNote"></p>
+            <p class="k-note" id="stmCredit"></p>
+          </div>
+        </div>
         <div class="k-seg" role="group" aria-label="Where the water comes from">
           <button type="button" id="srcSea" aria-pressed="true"><b>From the sea</b><small>Sligo Bay and the harbour</small></button>
           <button type="button" id="srcLake" aria-pressed="false"><b>From Lough Gill</b><small>The lake and the river above Hyde Bridge</small></button>
