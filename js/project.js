@@ -282,6 +282,10 @@
       if (ph) {                                                         // a 2015 flood photo: where the aircraft was (inside the circle) or a pointer at the rim
         const cx = CX, cy = CY, RR = R, f = n => `600 ${Math.round(n * k)}px "IBM Plex Mono", Menlo, monospace`;
         const ang = Math.atan2(ph.y - cy, ph.x - cx), inC = ph.in, E = inC ? ph.x : cx + Math.cos(ang) * RR * .93, N = inC ? ph.y : cy + Math.sin(ang) * RR * .93, [x, y] = P(E, N);
+        if (ph.fp) {                                                    // the ground the photo shows (aligned photos only)
+          tx.beginPath(); ph.fp.forEach(([e, n], j) => { const [a, b] = P(e, n); j ? tx.lineTo(a, b) : tx.moveTo(a, b); }); tx.closePath();
+          tx.fillStyle = 'rgba(255,255,255,.16)'; tx.fill(); tx.setLineDash([26 * k, 16 * k]); tx.lineWidth = 9 * k; tx.strokeStyle = '#ffffff'; tx.stroke(); tx.setLineDash([]);
+        }
         tx.beginPath(); tx.arc(x, y, 60 * k, 0, Math.PI * 2); tx.lineWidth = 10 * k; tx.strokeStyle = '#ffffff'; tx.stroke();
         tx.beginPath(); tx.arc(x, y, 20 * k, 0, Math.PI * 2); tx.fillStyle = '#ffd27a'; tx.fill();
         if (!inC) { const a = -ang, ux = Math.cos(a), uy = Math.sin(a), px = x + ux * 95 * k, py = y + uy * 95 * k;   // screen y is flipped

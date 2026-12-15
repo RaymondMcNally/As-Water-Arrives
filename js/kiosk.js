@@ -402,7 +402,7 @@
     stmFrame(true);
   }
   function stmPick(j) {
-    stmStop(false); phClose(false); const s = SJ.storms[j]; STM.s = s; STM.on = true; STM.i = 0; STM.what = ''; K.query = null; K.preset = -1;
+    stmStop(false); const s = SJ.storms[j]; STM.s = s; STM.on = true; STM.i = 0; STM.what = ''; K.query = null; K.preset = -1;
     document.querySelectorAll('.k-stormbtn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.j === j));
     $('#stmCard').hidden = false; $('#stmLab').textContent = `Storm ${s.name} · ${stmYear(s)} · ${SJ.place}`;
     $('#wStats').innerHTML = ''; $('#wNote').textContent = ''; if ($('#wPlan')) $('#wPlan').hidden = true;
@@ -429,11 +429,14 @@
   const phCur = () => PJ && PH.i >= 0 ? PJ.photos[PH.i] : null;
   const phWhere = p => p.in ? `over the model, ${fmtN(p.d / 1000, 1)} km ${p.dir} of Lady Erin` : `${fmtN(p.d / 1000, 1)} km ${p.dir} of Lady Erin, beyond the model's edge`;
   const phCap = p => `10 December 2015, ${p.t}: taken from about ${fmtN(p.alt)} m up, ${phWhere(p)}.`;
-  const phLite = () => { const p = phCur(); return p ? { x: p.x, y: p.y, in: p.in, alt: p.alt, t: p.t, d: p.d, dir: p.dir } : null; };
-  const phImg = () => { const p = phCur(); return p ? { file: 'img/flood2015/' + p.f, caption: phCap(p), credit: PJ.credit } : null; };
+  const phLite = () => { const p = phCur(); return p ? { x: p.x, y: p.y, in: p.in, alt: p.alt, t: p.t, d: p.d, dir: p.dir, fp: p.fp || null } : null; };
+  const phImg = () => { const p = phCur(); return p ? { file: (PHO.on && PHO.comp) || 'img/flood2015/' + p.f, caption: phCap(p) + (PHO.on && PHO.comp ? ' Drawn over it: the water now on the model.' : ''), credit: PJ.credit } : null; };
   if (PJ) {
     map.addSource('photos', { type: 'geojson', data: { type: 'FeatureCollection', features: PJ.photos.map((p, i) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) } });
     map.addLayer({ id: 'photos', type: 'circle', source: 'photos', layout: { visibility: 'none' }, paint: { 'circle-radius': ['case', ['==', ['get', 'i'], -1], 9, 4.5], 'circle-color': ['case', ['==', ['get', 'i'], -1], '#ffffff', '#ffd27a'], 'circle-stroke-color': '#050d10', 'circle-stroke-width': 1.2, 'circle-opacity': .9 } });
+    map.addSource('phfp', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'phfp', type: 'fill', source: 'phfp', paint: { 'fill-color': '#ffffff', 'fill-opacity': .12 } }, 'photos');
+    map.addLayer({ id: 'phfp-line', type: 'line', source: 'phfp', paint: { 'line-color': '#ffffff', 'line-width': 1.6, 'line-dasharray': [2, 1.5] } }, 'photos');
     map.on('click', 'photos', e => { touch(); phShow(e.features[0].properties.i); });
   }
   function phMap() {
@@ -441,6 +444,51 @@
     map.setLayoutProperty('photos', 'visibility', PH.i >= 0 ? 'visible' : 'none');
     map.setPaintProperty('photos', 'circle-radius', ['case', ['==', ['get', 'i'], PH.i], 10, 4.5]);
     map.setPaintProperty('photos', 'circle-color', ['case', ['==', ['get', 'i'], PH.i], '#ffffff', '#ffd27a']);
+    const fp = PH.i >= 0 && PJ.photos[PH.i].fp; map.getSource('phfp').setData({ type: 'FeatureCollection', features: fp ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [fp.map(([E, N]) => fromITM(E, N))] } }] : [] });
+  }
+  // the model drawn over an aligned photo: the water now on the model, and the buildings it reaches, seen from the aircraft
+  const PHO = { on: true, B: null, TR: null, raf: 0, comp: null };
+  function phProj(P) {
+    const r = d => d * Math.PI / 180, h = r(P.heading), t = r(P.tilt), ro = r(P.roll), [FW, CX, CY] = PJ.frame;
+    const f = [Math.sin(h) * Math.cos(t), Math.cos(h) * Math.cos(t), -Math.sin(t)], r0 = [Math.cos(h), -Math.sin(h), 0];
+    const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const u0 = cr(r0, f), R = [0, 1, 2].map(i => Math.cos(ro) * r0[i] + Math.sin(ro) * u0[i]), U = cr(R, f), C = P.C;
+    return (E, N, Z) => { const d = [E - C[0], N - C[1], Z - C[2]], z = dt(d, f); return z <= 1 ? null : [CX + P.fpx * dt(d, R) / z, CY - P.fpx * dt(d, U) / z]; };
+  }
+  function phDraw() {
+    cancelAnimationFrame(PHO.raf); PHO.raf = requestAnimationFrame(async () => {
+      const p = phCur(), cv = $('#phCv'); PHO.comp = null;
+      const show = !!(p && p.pose && PHO.on); cv.hidden = !show; $('#phOv').hidden = !(p && p.pose);
+      $('#phOv').setAttribute('aria-pressed', PHO.on); $('#phPose').textContent = p && p.pose ? `Aligned to the model (${p.pose.status === 'fitted' ? 'fitted' : p.pose.status === 'hand' ? 'by hand' : 'approximately'})` : '';
+      if (!show) { screenSoon(); return; }
+      const im = $('#phImg'); if (!im.complete || !im.naturalWidth) { im.onload = () => phDraw(); return; }
+      const W = im.naturalWidth, H = im.naturalHeight, s = W / PJ.frame[0], pr = phProj(p.pose);
+      cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
+      const pt = (E, N, Z) => { const q = pr(E, N, Z); return q ? [q[0] * s, q[1] * s] : null; };
+      const poly = (rings, z, fill, stroke, lw) => {
+        g.beginPath(); let any = false;
+        for (const ring of rings) { let first = true, ok = true; const pts = ring.map(([E, N]) => pt(E, N, z(E, N))); if (pts.some(q => !q)) continue;
+          pts.forEach(([x, y]) => { if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); }); g.closePath(); any = true; }
+        if (!any) return; if (fill) { g.fillStyle = fill; g.fill('evenodd'); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+      };
+      const itmRings = geom => (geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates).flat().map(r => r.map(c => toITM(c[0], c[1])));
+      if (K.flood) {                                         // the water now on the model
+        const fw = FJ.features.find(x => isMine(x.properties));
+        if (fw) {
+          const flat = K.src === 'sea' || K.src === 'lake';
+          if (!flat && !PHO.TR) PHO.TR = await AW.terrain('dtm8m').catch(() => null);
+          const z = flat ? () => K.level : (E, N) => { const v = PHO.TR ? PHO.TR.sampleITM(E, N) : NaN; return Number.isNaN(v) ? 3 : v + .2; };
+          poly(itmRings(fw.geometry), z, 'rgba(63,169,245,.42)', 'rgba(150,215,255,.9)', 1.6);
+        }
+      }
+      if (!PHO.B) PHO.B = D.B.map(b => ({ r: itmRings(b.geometry), z: (b.properties.gr || 0) + (b.properties.h || 0) }));
+      [...litB].forEach(i => { const b = PHO.B[i]; if (b) poly(b.r, () => b.z, 'rgba(255,176,0,.55)', 'rgba(255,214,120,.95)', 1); });
+      try { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.drawImage(cv, 0, 0); PHO.comp = c.toDataURL('image/jpeg', .82); } catch (e) { }
+      g.font = `600 ${Math.round(W / 70)}px "IBM Plex Mono", monospace`; g.fillStyle = 'rgba(0,0,0,.6)';
+      const lab = K.flood ? `On the photo: ${floodName ? floodName() : ''}${litB.size ? ` · ${fmtN(litB.size)} buildings reached` : ''}` : 'On the photo: no water chosen on the model';
+      const tw = g.measureText(lab).width; g.fillRect(10, 10, tw + 24, W / 70 + 18); g.fillStyle = '#ffffff'; g.fillText(lab, 22, 10 + W / 70 + 6);
+      screenSoon();
+    });
   }
   function phShow(i) {
     if (!PJ) return;
@@ -450,7 +498,7 @@
     document.querySelectorAll('.k-phthumb').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === PH.i));
     document.querySelector(`.k-phthumb[data-i="${PH.i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     phMap(); map.easeTo({ center: [p.lon, p.lat], zoom: Math.min(map.getZoom(), 13.4), duration: 600 });
-    sendState(); screenSoon();
+    sendState(); phDraw();
   }
   function phClose(send = true) {
     if (!PJ || PH.i < 0) return; PH.i = -1; $('#phView').hidden = true; $('#phFull').hidden = true;
@@ -464,7 +512,8 @@
     document.querySelectorAll('.k-phthumb').forEach(b => b.onclick = () => { touch(); +b.dataset.i === PH.i ? phClose() : phShow(+b.dataset.i); });
     $('#phPrev').onclick = () => { touch(); phShow(PH.i - 1); }; $('#phNext').onclick = () => { touch(); phShow(PH.i + 1); };
     $('#phOff').onclick = () => { touch(); phClose(); };
-    $('#phImg').onclick = () => { touch(); $('#phFullImg').src = $('#phImg').src; $('#phFullCap').textContent = phCap(phCur()) + ' ' + PJ.credit; $('#phFull').hidden = false; };
+    $('#phOv').onclick = () => { touch(); PHO.on = !PHO.on; phDraw(); };
+    $('#phImg').parentElement.onclick = () => { touch(); $('#phFullImg').src = (PHO.on && PHO.comp) || $('#phImg').src; $('#phFullCap').textContent = phCap(phCur()) + ' ' + PJ.credit; $('#phFull').hidden = false; };
     $('#phFull').onclick = () => { touch(); $('#phFull').hidden = true; };
     $('#phNote').textContent = PJ.note;
   }
@@ -585,7 +634,6 @@
   }
   function water(on = true) {
     if (STM.on) stmStop(false);
-    phClose(false);
     K.flood = on; K.query = null; K.preset = -1;
     setLevelUI(); showFlood();
     const r = waterReached(), s = summary(D, r), f = FJ.features.find(x => isMine(x.properties));
@@ -996,7 +1044,7 @@
 
   // ---------------------------------------------------------------- the projector
   function sendState() {
-    touched = true; screenSoon();
+    touched = true; screenSoon(); if (PJ && PH.i >= 0) phDraw();
     P.send({ t: 'kiosk', s: { flood: K.flood ? { src: K.src, level: K.level, rp: K.rp, fut: K.fut } : null, sel: { tgt: litA.size ? 'a' : 'b', ids: litA.size ? [...litA] : [...litB] }, plan: litP, layers: K.layers, relief: RL, areaKey: K.areaKey, busFast: K.busFast, planY: K.planY, planOnly: K.planOnly, tide: K.layers.tide ? tideLite() : null, storm: stormLite(), photo: phLite(), key: KP && K.layers.key ? { cats: [...keyOn], wet: K.flood ? KP.places.map((p, i) => keyWet(p) ? i : -1).filter(i => i >= 0) : [] } : null } });
   }
   function onMsg(m) {
@@ -1218,7 +1266,7 @@
       if (K.flood) { const f = floodInfo(); o.water = f.water; if (!o.stats) o.stats = f.stats; if (!o.chart) o.chart = f.chart; }
     } else if (K.flood) { topic = K.src; o = floodInfo(); }
     else { topic = 'welcome'; o = { h: 'As Water Arrives', text: 'A model of Sligo at 1:2500, one Irish mile from Lady Erin. Use the screen beside it to raise the water, switch on the town\'s layers and ask it questions. What you choose is projected onto the model and explained here.' }; }
-    if (phCur()) { const p = phCur(); topic = 'photo'; o = { h: 'Sligo from the air, 10 December 2015', text: `Sligo County Council photographed the county's floods from an aircraft five days after Storm Desmond. ${phCap(p)} The white dot on the model marks where the aircraft was; the place in the picture is usually a few hundred metres to 2 km from it.`, stats: [st(p.t, 'Irish time, 10 Dec 2015', 1), st(fmtN(p.alt) + ' m', 'height of the aircraft'), st(fmtN(p.d / 1000, 1) + ' km', `${p.dir} of Lady Erin`)] }; }
+    if (phCur()) { const p = phCur(); topic = 'photo'; o = { h: 'Sligo from the air, 10 December 2015', text: `Sligo County Council photographed the county's floods from an aircraft five days after Storm Desmond. ${phCap(p)} ${p.fp ? 'The photo has been aligned to the model: the white outline on the model is the ground it shows, and the water now on the model is drawn over it.' : 'The white dot on the model marks where the aircraft was; the place in the picture is usually a few hundred metres to 2 km from it.'}`, stats: [st(p.t, 'Irish time, 10 Dec 2015', 1), st(fmtN(p.alt) + ' m', 'height of the aircraft'), st(fmtN(p.d / 1000, 1) + ' km', `${p.dir} of Lady Erin`)] }; }
     o.topic = topic; o.img = topic === 'photo' ? phImg() : IMG[topic] || null; return o;
   }
   let scrT = 0, snapT = 0;
