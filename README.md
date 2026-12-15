@@ -27,6 +27,11 @@ The kiosk, the projection page and the projector windows must be open in the **s
 ## Traffic
 The **Traffic** layer is **live TomTom flow** (style `relative`, zoom 15, refreshed every 5 minutes) when a TomTom API key has been entered in the kiosk staff panel or on the Projection page. The key is kept in that browser's localStorage only, never in the repository. Without a key, or if TomTom fails, it shows **typical traffic** on the main roads for the time of day (`js/typical.js`). **A day in 3 minutes** replays a day recorded from TomTom with `record.html` (kept in the browser, `aiarg-traffic-rec`), or typical traffic if nothing has been recorded.
 
+## Past storms
+Under **01 Water arrives**, **Past storms at Rosses Point** replays six named storms (Ophelia 2017, Eleanor 2018, Brendan 2020, Isha 2024, Ashley 2024, Éowyn 2025) from the Marine Institute's Rosses Point gauge. Each storm's two days play in about 36 seconds: the model's sea follows the real readings (shown as the nearest sea layer at or below the level), buildings at or below the level turn amber, and a chart shows the measured level, the tide alone and today's 1-in-100 storm tide (3.1 m OD). The projector shows a STORM label in the harbour. Two buttons put the storm's largest surge **on that day's high tide** or **on a spring tide** (the biggest tide within 8 days of it); both are indications only, because surge and tide don't simply add.
+
+`tools/make_storms.py .` rebuilds `data/storms.json`; add a storm to its `STORMS` list with its official name and its own dates (UTC). Sligo gauge data start in October 2017. Admin switches: **Past storms at Rosses Point** (`water-storms`, under From the sea) and **the "what if" buttons** (`water-storms-whatif`).
+
 ## Sea-level rise
 `tools/make_opw_future.py` clips the OPW's national coastal flood maps (2021: present day, and future scenarios +0.5 to +2.0 m for about 2100) and the river's mid-range and high-end future extents to the circle (`data/opw_future.json`) and gives each building the smallest rise that reaches it (`cf2`, `cf20`, `cf100`) and its future river band (`om`, `oh`). The kiosk's **Sea-level rise** choice steps through them.
 

@@ -278,6 +278,19 @@
         tx.fillStyle = '#bfe6f5'; tx.font = f(46); tx.fillText(L3, ax, ay + 100 * k);
         tx.textAlign = 'start'; tx.textBaseline = 'alphabetic';
       }
+      const sm = ks && ks.storm;
+      if (sm) {                                                         // a past storm replayed: its name, level and time in the harbour
+        const [ax, ay] = P(...sm.at), f = n => `600 ${Math.round(n * k)}px "IBM Plex Mono", Menlo, monospace`;
+        const L1 = 'STORM ' + String(sm.name).toUpperCase(), L2 = fmtN(sm.v, 2) + ' m OD', L3 = sm.when;
+        tx.font = f(100); const w = Math.max(tx.measureText(L2).width, (tx.font = f(46), tx.measureText(L3).width), (tx.font = f(52), tx.measureText(L1).width), 380 * k) + 90 * k, h = 300 * k;
+        tx.fillStyle = 'rgba(0,0,0,.85)'; tx.beginPath(); tx.roundRect ? tx.roundRect(ax - w / 2, ay - h / 2, w, h, 30 * k) : tx.rect(ax - w / 2, ay - h / 2, w, h); tx.fill();
+        tx.strokeStyle = '#ff8a3d'; tx.lineWidth = 6 * k; tx.stroke();
+        tx.textAlign = 'center'; tx.textBaseline = 'middle';
+        tx.fillStyle = '#ffb27a'; tx.font = f(52); tx.fillText(L1, ax, ay - 95 * k);
+        tx.fillStyle = '#ffffff'; tx.font = f(100); tx.fillText(L2, ax, ay + 5 * k);
+        tx.fillStyle = '#ffd9bd'; tx.font = f(46); tx.fillText(L3, ax, ay + 100 * k);
+        tx.textAlign = 'start'; tx.textBaseline = 'alphabetic';
+      }
       if (L.grid || S.cal) { tx.strokeStyle = S.cal ? '#ff9a00' : '#f0a54a'; tx.lineWidth = 3; MJ.tiles.forEach(t => { const [x, y] = P(t.x0, t.y0 + 575); tx.strokeRect(x, y, 575 * k, 575 * k); }); }
     }
     if (!S.test && ks && ks.plan && ks.plan.length && PWD) ks.plan.forEach(i => {   // planning sites lit by the kiosk, on top of everything
