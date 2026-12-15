@@ -278,6 +278,24 @@
         tx.fillStyle = '#bfe6f5'; tx.font = f(46); tx.fillText(L3, ax, ay + 100 * k);
         tx.textAlign = 'start'; tx.textBaseline = 'alphabetic';
       }
+      const ph = ks && ks.photo;
+      if (ph) {                                                         // a 2015 flood photo: where the aircraft was (inside the circle) or a pointer at the rim
+        const cx = CX, cy = CY, RR = R, f = n => `600 ${Math.round(n * k)}px "IBM Plex Mono", Menlo, monospace`;
+        const ang = Math.atan2(ph.y - cy, ph.x - cx), inC = ph.in, E = inC ? ph.x : cx + Math.cos(ang) * RR * .93, N = inC ? ph.y : cy + Math.sin(ang) * RR * .93, [x, y] = P(E, N);
+        if (ph.fp) {                                                    // the ground the photo shows (aligned photos only)
+          tx.beginPath(); ph.fp.forEach(([e, n], j) => { const [a, b] = P(e, n); j ? tx.lineTo(a, b) : tx.moveTo(a, b); }); tx.closePath();
+          tx.fillStyle = 'rgba(255,255,255,.16)'; tx.fill(); tx.setLineDash([26 * k, 16 * k]); tx.lineWidth = 9 * k; tx.strokeStyle = '#ffffff'; tx.stroke(); tx.setLineDash([]);
+        }
+        tx.beginPath(); tx.arc(x, y, 60 * k, 0, Math.PI * 2); tx.lineWidth = 10 * k; tx.strokeStyle = '#ffffff'; tx.stroke();
+        tx.beginPath(); tx.arc(x, y, 20 * k, 0, Math.PI * 2); tx.fillStyle = '#ffd27a'; tx.fill();
+        if (!inC) { const a = -ang, ux = Math.cos(a), uy = Math.sin(a), px = x + ux * 95 * k, py = y + uy * 95 * k;   // screen y is flipped
+          tx.beginPath(); tx.moveTo(px + ux * 40 * k, py + uy * 40 * k); tx.lineTo(px - uy * 30 * k, py + ux * 30 * k); tx.lineTo(px + uy * 30 * k, py - ux * 30 * k); tx.closePath(); tx.fillStyle = '#ffffff'; tx.fill(); }
+        const L1 = 'PHOTO · 10 DEC 2015 · ' + ph.t, L2 = inC ? `taken from ${fmtN(ph.alt)} m up` : `taken ${fmtN(ph.d / 1000, 1)} km ${ph.dir}`;
+        tx.font = f(46); const w = Math.max(tx.measureText(L1).width, tx.measureText(L2).width) + 50 * k, h = 130 * k;
+        const lx = Math.min(Math.max(x - w / 2, 10), (SZ * k) - w - 10), ly = inC ? y + 80 * k : y - (y > SZ * k / 2 ? 210 : -80) * k;
+        tx.fillStyle = 'rgba(0,0,0,.85)'; tx.fillRect(lx, ly, w, h);
+        tx.fillStyle = '#ffffff'; tx.textBaseline = 'middle'; tx.fillText(L1, lx + 25 * k, ly + 40 * k); tx.fillStyle = '#ffd27a'; tx.fillText(L2, lx + 25 * k, ly + 92 * k); tx.textBaseline = 'alphabetic';
+      }
       const sm = ks && ks.storm;
       if (sm) {                                                         // a past storm replayed: its name, level and time in the harbour
         const [ax, ay] = P(...sm.at), f = n => `600 ${Math.round(n * k)}px "IBM Plex Mono", Menlo, monospace`;
